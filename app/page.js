@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 
 export default function EcoNationApp() {
-  const ADMIN_CODE = 'ECONATION ADMIN';
+  const ADMIN_CODE = 'codeeconation';
   const [tab, setTab] = useState('accueil');
   const [isAdmin, setIsAdmin] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
