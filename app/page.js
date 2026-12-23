@@ -397,245 +397,135 @@ const cardStyle = { background: '#1e293b', padding: '18px', borderRadius: '10px'
 const btnStyle = { background: '#2563eb', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', marginRight: '8px', marginBottom: '8px' };
 const inputStyle = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
 return (
-<div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
-<h1 style={{ margin: 0, fontSize: '28px', color: '#38bdf8' }}>{t.title}
-{t.subtitle}
-{worldState && (
-<small style={{ color: '#fbbf24' }}>
-{t.clockLabel} Mois {worldState.current_game_month} | Taux directeur mondial : {worldState.central_bank_rate}%
+Deployment Details
+Build Failed
+Command "npm run build" exited with 1
+Created
+github/fandeshadobass2013-dot
+fandeshadobass2013-dot
+2m ago
+Status
+Error
+Latest
+Duration
+24s
+2m ago
+Environment
+Production
+Domains
+econationjeu-git-main-eco-nation1.vercel.app
+econationjeu-kb0p6upup-eco-nation1.vercel.app
+Source
+main
+fc30ebe
+Update page.js
 
-)}
+Deployment Settings
+2 Recommendations
+Build Logs
+24s
 
+3
 
-<button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} style={{ ...btnStyle, background: '#334155' }}>
-{lang === 'fr' ? '🇬🇧 English' : '🇫🇷 Français'}
+3
+Find in logs
+Ctrl
+F
+Build
+7s
+iad1
+2 vCPUs
+8GB Memory
+12:45:55.506 
+ 422 | {statusMsg && <div style={{ background: '#065f46', padding: '12px', borderRadius: '8px', marginBottom: '16px' }}>{statusMsg}}
+12:45:55.506 
+     :                                                                                                                             ^
+12:45:55.506 
+ 423 | <nav style={{ marginBottom: '20px' }}>
+12:45:55.506 
+ 424 | <button onClick={() => setTab('home')} style={btnStyle}>Accueil
+12:45:55.506 
+ 425 | <button onClick={() => setTab('map')} style={{ ...btnStyle, background: '#0d9488' }}>{t.btnMap}
+12:45:55.506 
+     `----
+12:45:55.506 
+  x Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+12:45:55.506 
+     ,-[/vercel/build/app/page.js:432:1]
+12:45:55.506 
+ 429 | <button onClick={() => { setTab('chat'); setMsgForm({ ...msgForm, is_admin: false }); }} style={{ ...btnStyle, background: '#0284c7' }}>{t.btnChat}
+12:45:55.506 
+ 430 | {profile?.role === 'admin' && (
+12:45:55.507 
+ 431 | <button onClick={() => setTab('admin')} style={{ ...btnStyle, background: '#be123c' }}>{t.btnAdmin}
+12:45:55.507 
+ 432 | )}
+12:45:55.507 
+     :  ^
+12:45:55.507 
+ 433 | {!user && (
+12:45:55.507 
+ 434 | 
+12:45:55.507 
+ 435 | {t.loginTitle}
+12:45:55.507 
+     `----
+12:45:55.508 
+  x Unexpected token `.`. Expected ... , *,  (, [, :, , ?, = or an identifier
+12:45:55.508 
+     ,-[/vercel/build/app/page.js:435:1]
+12:45:55.508 
+ 432 | )}
+12:45:55.508 
+ 433 | {!user && (
+12:45:55.508 
+ 434 | 
+12:45:55.508 
+ 435 | {t.loginTitle}
+12:45:55.508 
+     :   ^
+12:45:55.508 
+ 436 | <input style={inputStyle} placeholder={t.username} value={username} onChange={e => setUsername(e.target.value)} />
+12:45:55.508 
+ 437 | <input style={inputStyle} placeholder={t.email} value={email} onChange={e => setEmail(e.target.value)} />
+12:45:55.508 
+ 438 | <input style={inputStyle} type="password" placeholder={t.password} value={password} onChange={e => setPassword(e.target.value)} />
+12:45:55.509 
+     `----
+12:45:55.509 
+12:45:55.509 
+Caused by:
+12:45:55.509 
+    Syntax Error
+12:45:55.509 
+12:45:55.509 
+Import trace for requested module:
+12:45:55.509 
+./app/page.js
+12:45:55.509 
+12:45:55.514 
+12:45:55.514 
+> Build failed because of webpack errors
+12:45:55.565 
+Error: [BUILD_UTILS_SPAWN_1] Command "npm run build" exited with 1
+116 lines
+Deployment Summary
+Deployment Checks
+Assigning Custom Domains
+Runtime Logs
 
-{user && profile?.role !== 'admin' && (
-<button onClick={handleBecomeAdmin} style={{ ...btnStyle, background: '#7c3aed' }}>{t.btnBecomeAdmin}
-)}
-{user && (
-<button onClick={async () => { await supabase.auth.signOut(); setUser(null); setProfile(null); setCountry(null); }} style={{ ...btnStyle, background: '#dc2626' }}>
-{t.logoutBtn}
+View and debug runtime logs & errors
 
-)}
+Observability
 
-{statusMsg && <div style={{ background: '#065f46', padding: '12px', borderRadius: '8px', marginBottom: '16px' }}>{statusMsg}}
-<nav style={{ marginBottom: '20px' }}>
-<button onClick={() => setTab('home')} style={btnStyle}>Accueil
-<button onClick={() => setTab('map')} style={{ ...btnStyle, background: '#0d9488' }}>{t.btnMap}
-<button onClick={() => { setTab('country'); searchReforms(''); }} style={{ ...btnStyle, background: '#16a34a' }}>{t.btnJoin}
-<button onClick={() => setTab('create')} style={{ ...btnStyle, background: '#d97706' }}>{t.btnCreate}
-<button onClick={() => { setTab('chat'); setMsgForm({ ...msgForm, is_admin: true }); }} style={{ ...btnStyle, background: '#4f46e5' }}>{t.btnAskAdmin}
-<button onClick={() => { setTab('chat'); setMsgForm({ ...msgForm, is_admin: false }); }} style={{ ...btnStyle, background: '#0284c7' }}>{t.btnChat}
-{profile?.role === 'admin' && (
-<button onClick={() => setTab('admin')} style={{ ...btnStyle, background: '#be123c' }}>{t.btnAdmin}
-)}
-{!user && (
+Monitor app health & performance
 
-{t.loginTitle}
-<input style={inputStyle} placeholder={t.username} value={username} onChange={e => setUsername(e.target.value)} />
-<input style={inputStyle} placeholder={t.email} value={email} onChange={e => setEmail(e.target.value)} />
-<input style={inputStyle} type="password" placeholder={t.password} value={password} onChange={e => setPassword(e.target.value)} />
-{t.loginBtn}
-<button onClick={handleSignUp} style={{ ...btnStyle, background: '#16a34a' }}>{t.signupBtn}
+Speed Insights
 
-)}
-{tab === 'home' && (
+Not Enabled
+Performance metrics from real users
 
+Web Analytics
 
-Situation Économique & Géopolitique Mondiale
-Alerte Mondiale : {lang === 'fr' ? worldState?.active_global_disaster_fr : worldState?.active_global_disaster_en}
-Banques Centrales Unifiées : Taux directeur à {worldState?.central_bank_rate}% | Création monétaire à {worldState?.money_printing_level}/100
-Nations actives : {allCountries.length} / 1 500 | Capacité mondiale : 60 000 provinces
-Liste des Nations du Monde
-{allCountries.map(c => (
-<div key={c.id} style={{ padding: '8px', borderBottom: '1px solid #334155' }}>
-{c.name} — {c.regime} (Pop. {Number(c.population).toLocaleString()})
-
-))}
-
-
-)}
-{tab === 'map' && (
-
-{t.btnMap}
-Sélectionnez un secteur mondial (1 à 60) pour voir les codes exacts des provinces libres à recopier dans votre demande de pays :
-<select style={inputStyle} value={sector} onChange={e => setSector(Number(e.target.value))}>
-{Array.from({ length: 60 }, (_, i) => i + 1).map(s => (
-Secteur Mondial {s} (Provinces R{String(s).padStart(2, '0')}-P0001 à P1000)
-))}
-
-<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px', maxHeight: '450px', overflowY: 'auto' }}>
-{provinces.map(p => (
-<div key={p.code} style={{
-padding: '8px',
-borderRadius: '6px',
-fontSize: '12px',
-background: p.owner_country_id ? '#7f1d1d' : '#064e3b',
-border: '1px solid #334155'
-}}>
-{p.code}
-
-{p.owner_country_id ? 'Occupée' : 'Libre'}
-
-))}
-
-
-)}
-{tab === 'create' && (
-
-{t.btnCreate}
-<div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', marginBottom: '16px', borderLeft: '4px solid #f59e0b' }}>
-{t.guideTitle}
-{t.guideText}
-<input style={inputStyle} required placeholder={t.countryName} value={appForm.country_name} onChange={e => setAppForm({ ...appForm, country_name: e.target.value })} />
-<select style={inputStyle} value={appForm.regime} onChange={e => setAppForm({ ...appForm, regime: e.target.value })}>
-République parlementaire
-République présidentielle
-Monarchie constitutionnelle
-Monarchie absolue
-Démocratie directe
-État fédéral
-Dictature militaire
-Régime à parti unique
-Théocratie
-Technocratie
-
-<input style={inputStyle} required placeholder={t.provincesLabel} value={appForm.requested_provinces} onChange={e => setAppForm({ ...appForm, requested_provinces: e.target.value })} />
-<input style={inputStyle} type="number" required placeholder={t.population} value={appForm.population} onChange={e => setAppForm({ ...appForm, population: e.target.value })} />
-<input style={inputStyle} required placeholder={t.language} value={appForm.official_language} onChange={e => setAppForm({ ...appForm, official_language: e.target.value })} />
-<textarea style={inputStyle} rows={3} required placeholder={t.economyText} value={appForm.economy_text} onChange={e => setAppForm({ ...appForm, economy_text: e.target.value })} />
-<textarea style={inputStyle} rows={6} required placeholder={t.loreText} value={appForm.people_and_neighbors_lore} onChange={e => setAppForm({ ...appForm, people_and_neighbors_lore: e.target.value })} />
-<button type="submit" style={{ ...btnStyle, background: '#16a34a' }}>{t.submitCountry}
-
-
-)}
-{tab === 'country' && (
-
-{!country ? (
-Vous n’avez pas encore de pays validé. Créez votre dossier dans l’onglet « Créer un pays ».
-) : (
-<>
-
-{country.name} ({country.regime})
-Langue : {country.language_official} | Population : {Number(country.population).toLocaleString()} | Programme Lunaire : {country.moon_progress}%
-{country.economy_summary}
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-{t.newspaperTitle}
-<button onClick={generateMyNewspaper} style={{ ...btnStyle, background: '#0ea5e9' }}>Publier / Actualiser l’édition
-
-{newspapers.length > 0 ? (
-<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-<div style={{ background: '#0f172a', padding: '14px', borderRadius: '8px' }}>
-{t.page1}
-{lang === 'fr' ? newspapers.world_page_fr : newspapers.world_page_en}
-<div style={{ background: '#0f172a', padding: '14px', borderRadius: '8px' }}>
-{t.page2}
-<div style={{ background: '#1e293b', padding: '10px', borderRadius: '6px', marginBottom: '10px', fontSize: '13px' }}>
-📈 Croissance : {country.gdp_growth}% | Inflation : {country.inflation}% | Chômage : {country.unemployment}% | Déficit : {country.deficit_gdp}% | Dette/PIB : {country.debt_gdp}%
-{lang === 'fr' ? newspapers.domestic_page_fr : newspapers.domestic_page_en}
-) : (
-Cliquez sur « Publier l’édition » pour recevoir votre premier journal complet rédigé par l’IA.
-)}
-Catalogue des 260+ Réformes (Recherche libre)
-<input style={inputStyle} placeholder={t.searchPlaceholder} value={searchQuery} onChange={e => searchReforms(e.target.value)} />
-<div style={{ maxHeight: '350px', overflowY: 'auto' }}>
-{reforms.map(r => (
-<div key={r.id} style={{ padding: '10px', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-<div style={{ flex: 1 }}>
-<span style={{ fontSize: '11px', background: r.is_wartime_only ? '#be123c' : '#334155', padding: '2px 6px', borderRadius: '4px' }}>{r.category}
-<h4 style={{ margin: '4px 0' }}>{lang === 'fr' ? r.title_fr : r.title_en}
-<small style={{ color: '#94a3b8' }}>{t.costLabel} {r.deficit_cost_pct}% | {t.durationLabel} {r.duration_months} {t.months}
-{r.custom_param_label_fr && (
-<input
-style={{ ...inputStyle, marginTop: '6px', padding: '6px' }}
-placeholder={lang === 'fr' ? r.custom_param_label_fr : r.custom_param_label_en}
-value={customParams[r.id] || ''}
-onChange={e => setCustomParams({ ...customParams, [r.id]: e.target.value })}
-/>
-)}
-
-<button onClick={() => enactReform(r)} style={btnStyle}>{t.enactBtn}
-
-))}
-
-{t.diplomacyTitle}
-<select style={inputStyle} value={dealForm.receiver_id} onChange={e => setDealForm({ ...dealForm, receiver_id: e.target.value })}>
--- Choisir un pays destinataire --
-{allCountries.filter(c => c.id !== country.id).map(c => (
-{c.name}
-))}
-
-<select style={inputStyle} value={dealForm.deal_type} onChange={e => setDealForm({ ...dealForm, deal_type: e.target.value })}>
-Faire un accord / Traité
-Faire la paix
-Proposer une alliance
-
-<textarea style={inputStyle} rows={3} placeholder={t.dealTerms} value={dealForm.terms_text} onChange={e => setDealForm({ ...dealForm, terms_text: e.target.value })} />
-{t.sendDeal}
-{deals.map(d => (
-<div key={d.id} style={{ padding: '8px', borderTop: '1px solid #334155', marginTop: '8px' }}>
-[{d.deal_type.toUpperCase()}] ({d.status}) : {d.terms_text}
-{d.status === 'pending' && d.receiver_country_id === country.id && (
-<div style={{ marginTop: '6px' }}>
-<button onClick={() => respondDeal(d.id, 'accepted')} style={{ ...btnStyle, background: '#16a34a' }}>{t.accept}
-<button onClick={() => respondDeal(d.id, 'rejected')} style={{ ...btnStyle, background: '#dc2626' }}>{t.reject}
-
-)}
-
-))}
-
-</>
-)}
-
-)}
-{tab === 'chat' && (
-
-{msgForm.is_admin ? t.btnAskAdmin : t.btnChat}
-<input style={inputStyle} placeholder="Sujet" value={msgForm.subject} onChange={e => setMsgForm({ ...msgForm, subject: e.target.value })} />
-<textarea style={inputStyle} rows={4} placeholder="Votre message ou proposition de nouvelle réforme..." value={msgForm.body} onChange={e => setMsgForm({ ...msgForm, body: e.target.value })} />
-Envoyer
-<div style={{ marginTop: '16px' }}>
-{messages.map(m => (
-<div key={m.id} style={{ padding: '8px', borderBottom: '1px solid #334155' }}>
-{m.subject} {m.is_admin_ticket && <span style={{ color: '#fbbf24' }}>[Ticket Admin]}
-{m.body}
-))}
-
-
-)}
-{tab === 'admin' && profile?.role === 'admin' && (
-
-
-Banques Centrales Mondiales Unifiées & Catastrophes Globales
-Taux directeur mondial (%) :
-<input style={inputStyle} type="number" step="0.25" value={adminRate} onChange={e => setAdminRate(e.target.value)} />
-Impression de billets mondiale (0 à 100) :
-<input style={inputStyle} type="number" min="0" max="100" value={adminPrint} onChange={e => setAdminPrint(e.target.value)} />
-Catastrophe naturelle / Situation internationale (FR) :
-<input style={inputStyle} value={adminDisasterFr} onChange={e => setAdminDisasterFr(e.target.value)} />
-Global Natural Disaster / International Situation (EN) :
-<input style={inputStyle} value={adminDisasterEn} onChange={e => setAdminDisasterEn(e.target.value)} />
-<button onClick={saveGlobalAdminSettings} style={{ ...btnStyle, background: '#be123c' }}>Appliquer à tout le monde
-Examen des demandes de pays (1 par 1 — Génération IA)
-{applications.length === 0 ? Aucune demande en attente. : (
-
-{applications[0].country_name} — {applications[0].regime}
-Provinces ({applications.requested_provinces.length}) : {applications.requested_provinces.join(', ')}
-Économie : {applications.economy_text}
-Lore : {applications.people_and_neighbors_lore}
-<button onClick={() => approveApplicationWithAI(applications[0])} style={{ ...btnStyle, background: '#16a34a' }}>
-Valider & Générer le pays par IA
-
-<input style={inputStyle} placeholder="Motif en cas de refus..." value={rejectReason} onChange={e => setRejectReason(e.target.value)} />
-<button onClick={() => rejectApplication(applications[0])} style={{ ...btnStyle, background: '#dc2626' }}>
-Refuser avec justification
-
-
-)}
-
-
-)}
-
-);
-}
+Not Enabled
+Analyze visitors & traffic in real-time
