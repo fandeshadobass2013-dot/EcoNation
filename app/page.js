@@ -70,7 +70,7 @@ export default function EcoNationApp() {
       {showAdmin && !isAdmin && (
         <div style={box}>
           <input type="password" placeholder="Code admin..." value={codeInput} onChange={(e) => setCodeInput(e.target.value)} style={inp} />
-          <button onClick={() => { if (codeInput === ADMIN_CODE) { setIsAdmin(true); setShowAdmin(false); } else alert('Code faux'); }} style={btn('#2563eb')}>Valider</button>
+        <button onClick={() => { if (codeInput.trim().toLowerCase() === ADMIN_CODE.toLowerCase()) { setIsAdmin(true); setShowAdmin(false); } else alert('Code faux'); }} style={btn('#2563eb')}>Valider</button>
         </div>
       )}
 
