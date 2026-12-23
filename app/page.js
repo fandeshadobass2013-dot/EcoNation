@@ -83,7 +83,7 @@ export default function EcoNationApp() {
   const pickProvince = (pName) => {
     const arr = form.requested_provinces ? form.requested_provinces.split(',').map((s) => s.trim()).filter(Boolean) : [];
     if (!arr.includes(pName)) setForm({ ...form, requested_provinces: [...arr, pName].join(', ') });
-    alert(lang === 'fr' ? `Province "${pName}" ajoutée !` : `Province "${pName}" added!`);
+    alert(lang === 'fr' ? 'Province "' + pName + '" ajoutée !' : 'Province "' + pName + '" added!');
   };
 
   const triggerDisaster = () => {
@@ -192,7 +192,7 @@ h('small', { style: { color: '#94a3b8' } }, realTime)
 h('div', null,
 h('button', { onClick: () => setLang(lang === 'fr' ? 'en' : 'fr'), style: btn('#475569') }, lang === 'fr' ? '🇫🇷 Français' : '🇬🇧 English'),
 isAdmin
-? h('span', { style: { background: '#dc2626', padding: '8px 12px', borderRadius: '6px', fontWeight: 'bold' } }, Admin (${pending.length}))
+? h('span', { style: { background: '#dc2626', padding: '8px 12px', borderRadius: '6px', fontWeight: 'bold' } }, 'Admin (' + pending.length + ')')
 : h('button', { onClick: () => setShowAdmin(!showAdmin), style: btn('#334155') }, lang === 'fr' ? 'Devenir Admin' : 'Become Admin')
 )
 ),
@@ -203,9 +203,9 @@ h('button', { onClick: () => { if (codeInput.trim().toLowerCase() === ADMIN_CODE
 h('div', { style: { marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '6px' } },
 h('button', { onClick: () => setTab('accueil'), style: btn(tab === 'accueil' ? '#2563eb' : '#334155') }, lang === 'fr' ? 'Demande de Pays' : 'Country Request'),
 h('button', { onClick: () => setTab('carte'), style: btn(tab === 'carte' ? '#0d9488' : '#334155') }, lang === 'fr' ? 'Carte (35 000 Provinces)' : 'Map (35k)'),
-countries.length > 0 && h('button', { onClick: () => setTab('pays'), style: btn(tab === 'pays' ? '#16a34a' : '#15803d') }, ★ ${lang === 'fr' ? Accès au Pays (${current?.name}):Country Access (${current?.name})}),
+countries.length > 0 && h('button', { onClick: () => setTab('pays'), style: btn(tab === 'pays' ? '#16a34a' : '#15803d') }, '★ ' + (lang === 'fr' ? 'Accès au Pays (' + current?.name + ')' : 'Country Access (' + current?.name + ')')),
 h('button', { onClick: () => setTab('journal'), style: btn(tab === 'journal' ? '#9333ea' : '#334155') }, lang === 'fr' ? 'Journal Hebdo' : 'Weekly News'),
-isAdmin && h('button', { onClick: () => setTab('admin'), style: btn(tab === 'admin' ? '#dc2626' : '#7f1d1d') }, Admin (${pending.length}))
+isAdmin && h('button', { onClick: () => setTab('admin'), style: btn(tab === 'admin' ? '#dc2626' : '#7f1d1d') }, 'Admin (' + pending.length + ')')
 ),
 h('div', { style: { background: '#1e293b', padding: '20px', borderRadius: '8px' } },
 tab === 'accueil' && h('form', { onSubmit: sendCountryReq },
@@ -222,7 +222,7 @@ h('button', { type: 'submit', style: btn('#38bdf8') }, lang === 'fr' ? 'Envoyer 
 ),
 tab === 'carte' && h('div', null,
 h('h2', null, lang === 'fr' ? 'Carte des 35 000 Provinces & Mers' : 'Map of 35,000 Provinces & Seas'),
-h('div', { style: box }, Taux : ${world.central_bank_rate}% | Commerce : ${world.world_trade_delta}% | Crise : ${lang === 'fr' ? activeDis.fr : activeDis.en}),
+h('div', { style: box }, 'Taux : ' + world.central_bank_rate + '% | Commerce : ' + world.world_trade_delta + '% | Crise : ' + (lang === 'fr' ? activeDis.fr : activeDis.en)),
 h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' } },
 ['Europa', 'Ameria Nord', 'Ameria Sud', 'Afriqua', 'Asiana', 'Oceania', 'ALL'].map((c) =>
 h('button', { key: c, onClick: () => setMapCont(c), style: btn(mapCont === c ? '#0284c7' : '#334155') }, c === 'ALL' ? 'Toutes (35k)' : c)
@@ -232,12 +232,12 @@ h('input', { placeholder: 'Rechercher province (ex: Europa Prov. 42)...', value:
 h('div', { style: { position: 'relative', width: '100%', height: '240px', background: '#0369a1', borderRadius: '8px', border: '2px solid #38bdf8', marginBottom: '12px' } },
 h('span', { style: { position: 'absolute', top: '6px', left: '8px', fontSize: '12px', color: '#bae6fd' } }, 'Océans Atlantia / Pacifia / Méridia'),
 shownProvs.map((p) =>
-h('div', { key: p.code, title: p.name, onClick: () => setPickedProv(p), style: { position: 'absolute', left: ${p.x}%, top: ${p.y}%, width: '9px', height: '9px', borderRadius: '50%', background: pickedProv?.code === p.code ? '#f43f5e' : p.col, border: '1px solid #fff', cursor: 'pointer' } })
+h('div', { key: p.code, title: p.name, onClick: () => setPickedProv(p), style: { position: 'absolute', left: p.x + '%', top: p.y + '%', width: '9px', height: '9px', borderRadius: '50%', background: pickedProv?.code === p.code ? '#f43f5e' : p.col, border: '1px solid #fff', cursor: 'pointer' } })
 )
 ),
 pickedProv && h('div', { style: { ...box, borderColor: '#38bdf8' } },
 h('strong', null, pickedProv.name),
-(${pickedProv.code}),
+' (' + pickedProv.code + ') ',
 h('button', { onClick: () => pickProvince(pickedProv.name), style: { ...btn('#16a34a'), marginLeft: '10px' } }, '+ Ajouter à ma demande')
 ),
 h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '6px', maxHeight: '160px', overflowY: 'auto' } },
@@ -249,9 +249,9 @@ h('strong', null, p.name)
 )
 ),
 tab === 'pays' && current && h('div', null,
-h('h2', null, ${current.name} (${current.regime})),
+h('h2', null, current.name + ' (' + current.regime + ')'),
 h('p', null, lang === 'fr' ? current.summary_fr : current.summary_en),
-h('div', { style: box }, Provinces : ${current.provinces?.join(', ')} | PIB : ${current.gdp_billions || 450} Mds $ (${current.gdp_growth}%) | Inflation : ${current.inflation}% | Chômage : ${current.unemployment}% | Dette : ${current.debt_gdp}% | Militaire : ${current.military_power}/100 | Stabilité : ${current.stability}/100),
+h('div', { style: box }, 'Provinces : ' + (current.provinces ? current.provinces.join(', ') : '') + ' | PIB : ' + (current.gdp_billions || 450) + ' Mds $ (' + current.gdp_growth + '%) | Inflation : ' + current.inflation + '% | Chômage : ' + current.unemployment + '% | Dette : ' + current.debt_gdp + '% | Militaire : ' + current.military_power + '/100 | Stabilité : ' + current.stability + '/100'),
 h('div', { style: { marginBottom: '12px' } },
 h('button', { onClick: () => setSubTab('reformes'), style: btn(subTab === 'reformes' ? '#16a34a' : '#334155') }, 'Réformes'),
 h('button', { onClick: () => setSubTab('missions'), style: btn(subTab === 'missions' ? '#ea580c' : '#334155') }, 'Missions Spéciales'),
@@ -261,7 +261,7 @@ subTab === 'reformes' && h('div', null,
 h('input', { placeholder: 'Votre réforme...', value: newReform, onChange: (e) => setNewReform(e.target.value), style: inp }),
 h('button', { onClick: enactReform, disabled: loading, style: btn('#16a34a') }, loading ? 'IA...' : 'Promulguer'),
 h('ul', null, reforms.filter((r) => r.country === current.name).map((r, i) =>
-h('li', { key: i }, h('strong', null, r.title),  : ${lang === 'fr' ? r.reaction_fr : r.reaction_en})
+h('li', { key: i }, h('strong', null, r.title), ' : ' + (lang === 'fr' ? r.reaction_fr : r.reaction_en))
 ))
 ),
 subTab === 'missions' && h('div', null,
@@ -274,7 +274,7 @@ h('textarea', { placeholder: 'Cible et détails...', value: mDetails, onChange: 
 h('button', { onClick: runMission, disabled: loading, style: btn('#ea580c') }, loading ? 'IA...' : 'Lancer Mission'),
 h('div', { style: { marginTop: '12px' } }, missions.filter((m) => m.country === current.name).map((m, i) =>
 h('div', { key: i, style: box },
-h('strong', null, [${m.type}] ${m.details}),
+h('strong', null, '[' + m.type + '] ' + m.details),
 h('p', { style: { margin: '6px 0 0' } }, lang === 'fr' ? m.outcome_fr : m.outcome_en)
 )
 ))
@@ -290,8 +290,8 @@ h('button', { type: 'submit', style: btn('#2563eb') }, 'Envoyer')
 ),
 h('div', { style: { marginTop: '12px' } }, messages.map((m) =>
 h('div', { key: m.id, style: box },
-h('strong', null, ${m.from} ➔ ${m.to}),
- (${m.date}),
+h('strong', null, m.from + ' ➔ ' + m.to),
+' (' + m.date + ')',
 h('p', { style: { margin: '6px 0 0' } }, m.text)
 )
 ))
@@ -300,10 +300,10 @@ h('p', { style: { margin: '6px 0 0' } }, m.text)
 tab === 'journal' && (!current
 ? h('p', null, 'Aucun pays actif. Créez et validez votre pays pour recevoir votre édition hebdomadaire.')
 : h('div', null,
-h('h2', null, Édition Hebdomadaire — ${current.name}),
+h('h2', null, 'Édition Hebdomadaire — ' + current.name),
 h('div', { style: { ...box, borderColor: '#9333ea', color: '#e9d5ff' } },
 daysLeft > 0
-? 📰 Édition de la semaine publiée le ${currentNewsEntry.dateLabel}. Prochaine édition automatique dans ${daysLeft} jour(s).
+? '📰 Édition de la semaine publiée le ' + currentNewsEntry.dateLabel + '. Prochaine édition automatique dans ' + daysLeft + ' jour(s).'
 : '📰 Génération automatique de votre édition de la semaine...'
 ),
 loading && h('p', { style: { color: '#38bdf8' } }, 'Rédaction du journal en cours par l’IA...'),
@@ -316,7 +316,7 @@ h('div', { style: box }, h('h3', null, 'Monde'), h('p', null, lang === 'fr' ? cu
 tab === 'admin' && isAdmin && h('div', null,
 h('h2', null, 'Panneau Admin'),
 h('div', { style: box },
-h('label', null, 'Taux directeur : ', h('strong', null, ${world.central_bank_rate}%)),
+h('label', null, 'Taux directeur : ', h('strong', null, world.central_bank_rate + '%')),
 h('input', { type: 'range', min: '-1', max: '15', step: '0.25', value: world.central_bank_rate, onChange: (e) => setWorld({ ...world, central_bank_rate: parseFloat(e.target.value) }), style: { width: '100%' } })
 ),
 h('div', { style: box },
@@ -330,14 +330,14 @@ h('option', { value: 3 }, '3 mois'),
 h('option', { value: 6 }, '6 mois'),
 h('option', { value: 12 }, '12 mois')
 ),
-h('div', { style: { color: '#fbbf24', fontSize: '13px', marginBottom: '8px' } }, Effets : ${lang === 'fr' ? prevDis.eff_fr : prevDis.eff_en}),
+h('div', { style: { color: '#fbbf24', fontSize: '13px', marginBottom: '8px' } }, 'Effets : ' + (lang === 'fr' ? prevDis.eff_fr : prevDis.eff_en)),
 h('button', { onClick: triggerDisaster, style: btn('#ea580c') }, "Appliquer & Envoyer à l'IA")
 ),
-h('h3', null, Demandes (${pending.length})),
+h('h3', null, 'Demandes (' + pending.length + ')'),
 pending.map((r) =>
 h('div', { key: r.id, style: box },
 h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-h('strong', null, ${r.country_name} — ${r.requested_provinces.join(', ')}),
+h('strong', null, r.country_name + ' — ' + r.requested_provinces.join(', ')),
 h('button', { onClick: () => setOpenReqId(openReqId === r.id ? null : r.id), style: btn('#475569') }, openReqId === r.id ? 'Masquer' : 'Voir détails')
 ),
 openReqId === r.id && h('div', { style: { background: '#1e293b', padding: '10px', borderRadius: '6px', marginTop: '8px', fontSize: '13px' } },
