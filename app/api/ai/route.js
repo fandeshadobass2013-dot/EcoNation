@@ -1,11 +1,16 @@
-javascript
 import { GoogleGenAI } from '@google/genai';
 import { NextResponse } from 'next/server';
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+export const dynamic = 'force-dynamic';
 
 export async function POST(req) {
   try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json({ error: 'Clé API Gemini manquante sur Vercel.' }, { status: 500 });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
     const body = await req.json();
     const { action, payload } = body;
 
