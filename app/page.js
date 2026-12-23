@@ -285,8 +285,8 @@ stability: aiStats.stability || 70
 }).select().single();
 if (error) return alert(error.message);
 await supabase.from('provinces').update({ owner_country_id: newCountry.id }).in('code', appItem.requested_provinces);
-await supabase.from('country_applications').update({ status: 'approved' }).eq('id', appItem.id);
-setStatusMsg(lang === 'fr' ? Pays ${appItem.country_name} créé par l’IA ! : Country ${appItem.country_name} created by AI!);
+await supabase.from('country_applications').update({ status: 'approved' }).eq('id', appItem.id)               
+  setStatusMsg(lang === 'fr' ? `Pays ${appItem.country_name} créé par l’IA !` : `Country ${appItem.country_name} created by AI!`);
 if (user) await loadUserContext(user.id);
 }
 async function rejectApplication(appItem) {
