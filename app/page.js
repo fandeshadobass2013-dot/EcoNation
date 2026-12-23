@@ -157,6 +157,7 @@ export default function EcoNationApp() {
     }
     setLoading(false);
   };
+
   const current = countries[activeIdx];
   const activeDis = DISASTERS.find((d) => d.id === world.disaster_id) || DISASTERS[0];
   const prevDis = DISASTERS.find((d) => d.id === selDisId) || DISASTERS[0];
@@ -176,109 +177,107 @@ export default function EcoNationApp() {
             {lang === 'fr' ? '🇫🇷 Français' : '🇬🇧 English'}
           </button>
           {isAdmin ? (
-            <span style={{ background: '#dc2626', padding: '8px 12px', borderRadius: '6px', fontWeight: 'bold' }}>Admin ({pending.length})</span>
-          ) : (
-            <button onClick={() => setShowAdmin(!showAdmin)} style={btn('#334155')}>{lang === 'fr' ? 'Devenir Admin' : 'Become Admin'}</button>
-          )}
-        </div>
-      </div>
-
-      {showAdmin && !isAdmin && (
-        <div style={box}>
-          <input type="password" placeholder="Code admin..." value={codeInput} onChange={(e) => setCodeInput(e.target.value)} style={inp} />
-          <button onClick={() => { if (codeInput.trim().toLowerCase() === ADMIN_CODE) { setIsAdmin(true); setShowAdmin(false); } else alert('Code faux'); }} style={btn('#2563eb')}>Valider</button>
-        </div>
-      )}
-
-      <div style={{ marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-        <button onClick={() => setTab('accueil')} style={btn(tab === 'accueil' ? '#2563eb' : '#334155')}>{lang === 'fr' ? 'Demande de Pays' : 'Country Request'}</button>
-        <button onClick={() => setTab('carte')} style={btn(tab === 'carte' ? '#0d9488' : '#334155')}>{lang === 'fr' ? 'Carte (35 000 Provinces)' : 'Map (35k)'}</button>
-        {countries.length > 0 && (
-          <button onClick={() => setTab('pays')} style={btn(tab === 'pays' ? '#16a34a' : '#15803d')}>
-            ★ {lang === 'fr' ? `Accès au Pays (${current?.name})` : `Country Access (${current?.name})`}
-          </button>
-        )}
-        <button onClick={() => setTab('journal')} style={btn(tab === 'journal' ? '#9333ea' : '#334155')}>{lang === 'fr' ? 'Journal IA' : 'AI News'}</button>
-        {isAdmin && <button onClick={() => setTab('admin')} style={btn(tab === 'admin' ? '#dc2626' : '#7f1d1d')}>Admin ({pending.length})</button>}
-      </div>
-
-      <div style={{ background: '#1e293b', padding: '20px', borderRadius: '8px' }}>
-        {tab === 'accueil' && (
-          <form onSubmit={sendCountryReq}>
-            <h2>{lang === 'fr' ? 'Demande de création de Pays' : 'Country Request'}</h2>
-            <input placeholder="1. Nom du pays" value={form.country_name} onChange={(e) => setForm({ ...form, country_name: e.target.value })} style={inp} required />
-            <input placeholder="2. Régime politique" value={form.regime} onChange={(e) => setForm({ ...form, regime: e.target.value })} style={inp} required />
-            <input placeholder="3. PIB (ex: 450 milliards $)" value={form.requested_gdp} onChange={(e) => setForm({ ...form, requested_gdp: e.target.value })} style={inp} required />
-            <input placeholder="4. Langue officielle" value={form.official_language} onChange={(e) => setForm({ ...form, official_language: e.target.value })} style={inp} required />
-            <input placeholder="5. Provinces choisies sur la carte" value={form.requested_provinces} onChange={(e) => setForm({ ...form, requested_provinces: e.target.value })} style={inp} required />
-            <textarea placeholder="6. Description de l'économie" value={form.economy_text} onChange={(e) => setForm({ ...form, economy_text: e.target.value })} style={inp} rows={2} required />
-            <textarea placeholder="7. Description du peuple, de l'armée, du pays et des traditions" value={form.people_and_neighbors_lore} onChange={(e) => setForm({ ...form, people_and_neighbors_lore: e.target.value })} style={inp} rows={3} required />
-            <textarea placeholder="8. Petit résumé de 5 lignes sur l'histoire du pays" value={form.history_text} onChange={(e) => setForm({ ...form, history_text: e.target.value })} style={inp} rows={4} required />
-            <button type="submit" style={btn('#38bdf8')}>{lang === 'fr' ? 'Envoyer la demande' : 'Submit'}</button>
-          </form>
-        )}
-
-        {tab === 'carte' && (
-          <div>
-            <h2>{lang === 'fr' ? 'Carte des 35 000 Provinces & Mers' : 'Map of 35,000 Provinces & Seas'}</h2>
-            <div style={box}>Taux : <strong>{world.central_bank_rate}%</strong> | Commerce : <strong>{world.world_trade_delta}%</strong> | Crise : <strong>{lang === 'fr' ? activeDis.fr : activeDis.en}</strong></div>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
-              {['Europa', 'Ameria Nord', 'Ameria Sud', 'Afriqua', 'Asiana', 'Oceania', 'ALL'].map((c) => (
-                <button key={c} onClick={() => setMapCont(c)} style={btn(mapCont === c ? '#0284c7' : '#334155')}>{c === 'ALL' ? 'Toutes (35k)' : c}</button>
-              ))}
-            </div>
-            <input placeholder="Rechercher province (ex: Europa Prov. 42)..." value={provQuery} onChange={(e) => setProvQuery(e.target.value)} style={inp} />
-            <div style={{ position: 'relative', width: '100%', height: '240px', background: '#0369a1', borderRadius: '8px', border: '2px solid #38bdf8', marginBottom: '12px' }}>
-              <span style={{ position: 'absolute', top: '6px', left: '8px', fontSize: '12px', color: '#bae6fd' }}>Océans Atlantia / Pacifia / Méridia</span>
-              {shownProvs.map((p) => (
-                <div key={p.code} title={p.name} onClick={() => setPickedProv(p)} style={{ position: 'absolute', left: `${p.x}%`, top: `${p.y}%`, width: '9px', height: '9px', borderRadius: '50%', background: pickedProv?.code === p.code ? '#f43f5e' : p.col, border: '1px solid #fff', cursor: 'pointer' }} />
-              ))}
-            </div>
-            {pickedProv && (
-              <div style={{ ...box, borderColor: '#38bdf8' }}>
-                <strong>{pickedProv.name}</strong> ({pickedProv.code})
-                <button onClick={() => pickProvince(pickedProv.name)} style={{ ...btn('#16a34a'), marginLeft: '10px' }}>+ Ajouter à ma demande</button>
-              </div>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '6px', maxHeight: '160px', overflowY: 'auto' }}>
-              {shownProvs.map((p) => (
-                <div key={p.code} onClick={() => setPickedProv(p)} style={{ background: '#0f172a', padding: '6px', borderRadius: '4px', border: '1px solid #334155', cursor: 'pointer', fontSize: '12px' }}>
-                  <strong>{p.name}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {tab === 'pays' && current && (
-          <div>
-            <h2>{current.name} ({current.regime})</h2>
-            <p>{lang === 'fr' ? current.summary_fr : current.summary_en}</p>
-            <div style={box}>Provinces : {current.provinces?.join(', ')}<br />PIB : {current.gdp_billions || 450} Mds $ ({current.gdp_growth}%) | Inflation : {current.inflation}% | Chômage : {current.unemployment}% | Dette : {current.debt_gdp}% | Militaire : {current.military_power}/100 | Stabilité : {current.stability}/100</div>
-            <div style={{ marginBottom: '12px' }}>
-              <button onClick={() => setSubTab('reformes')} style={btn(subTab === 'reformes' ? '#16a34a' : '#334155')}>Réformes</button>
-              <button onClick={() => setSubTab('missions')} style={btn(subTab === 'missions' ? '#ea580c' : '#334155')}>Missions Spéciales</button>
-              <button onClick={() => setSubTab('messages')} style={btn(subTab === 'messages' ? '#2563eb' : '#334155')}>Messages</button>
-            </div>
-            {subTab === 'reformes' && (
-              <div>
-                <input placeholder="Votre réforme..." value={newReform} onChange={(e) => setNewReform(e.target.value)} style={inp} />
-                <button onClick={enactReform} disabled={loading} style={btn('#16a34a')}>{loading ? 'IA...' : 'Promulguer'}</button>
-                <ul>{reforms.filter((r) => r.country === current.name).map((r, i) => <li key={i}><strong>{r.title}</strong> : {lang === 'fr' ? r.reaction_fr : r.reaction_en}</li>)}</ul>
-              </div>
-            )}
-            {subTab === 'missions' && (
-              <div>
-                <select value={mType} onChange={(e) => setMType(e.target.value)} style={inp}>
-                  <option value="Expédition spatiale">Expédition spatiale</option>
-                  <option value="Envahir un pays">Envahir un pays</option>
-                  <option value="Fusionner avec un pays">Fusionner avec un pays</option>
-                </select>
-                <textarea placeholder="Cible et détails..." value={mDetails} onChange={(e) => setMDetails(e.target.value)} style={inp} rows={2} />
-                <button onClick={runMission} disabled={loading} style={btn('#ea580c')}>{loading ? 'IA...' : 'Lancer Mission'}</button>
 Utilisez le code avec précaution.
-{missions.filter((m) => m.country === current.name).map((m, i) => [{m.type}] {m.details}
-{lang === 'fr' ? m.outcome_fr : m.outcome_en})}
+<span style={{ background: '#dc2626', padding: '8px 12px', borderRadius: '6px', fontWeight: 'bold' }}>Admin ({pending.length})
+) : (
+<button onClick={() => setShowAdmin(!showAdmin)} style={btn('#334155')}>{lang === 'fr' ? 'Devenir Admin' : 'Become Admin'}
+)}
+
+{showAdmin && !isAdmin && (
+
+<input type="password" placeholder="Code admin..." value={codeInput} onChange={(e) => setCodeInput(e.target.value)} style={inp} />
+<button onClick={() => { if (codeInput.trim().toLowerCase() === ADMIN_CODE) { setIsAdmin(true); setShowAdmin(false); } else alert('Code faux'); }} style={btn('#2563eb')}>Valider
+
+)}
+<div style={{ marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+<button onClick={() => setTab('accueil')} style={btn(tab === 'accueil' ? '#2563eb' : '#334155')}>{lang === 'fr' ? 'Demande de Pays' : 'Country Request'}
+<button onClick={() => setTab('carte')} style={btn(tab === 'carte' ? '#0d9488' : '#334155')}>{lang === 'fr' ? 'Carte (35 000 Provinces)' : 'Map (35k)'}
+{countries.length > 0 && (
+<button onClick={() => setTab('pays')} style={btn(tab === 'pays' ? '#16a34a' : '#15803d')}>
+★ {lang === 'fr' ? Accès au Pays (${current?.name}) : Country Access (${current?.name})}
+
+)}
+<button onClick={() => setTab('journal')} style={btn(tab === 'journal' ? '#9333ea' : '#334155')}>{lang === 'fr' ? 'Journal IA' : 'AI News'}
+{isAdmin && <button onClick={() => setTab('admin')} style={btn(tab === 'admin' ? '#dc2626' : '#7f1d1d')}>Admin ({pending.length})}
+<div style={{ background: '#1e293b', padding: '20px', borderRadius: '8px' }}>
+{tab === 'accueil' && (
+
+{lang === 'fr' ? 'Demande de création de Pays' : 'Country Request'}
+<input placeholder="1. Nom du pays" value={form.country_name} onChange={(e) => setForm({ ...form, country_name: e.target.value })} style={inp} required />
+<input placeholder="2. Régime politique" value={form.regime} onChange={(e) => setForm({ ...form, regime: e.target.value })} style={inp} required />
+<input placeholder="3. PIB (ex: 450 milliards $)" value={form.requested_gdp} onChange={(e) => setForm({ ...form, requested_gdp: e.target.value })} style={inp} required />
+<input placeholder="4. Langue officielle" value={form.official_language} onChange={(e) => setForm({ ...form, official_language: e.target.value })} style={inp} required />
+<input placeholder="5. Provinces choisies sur la carte" value={form.requested_provinces} onChange={(e) => setForm({ ...form, requested_provinces: e.target.value })} style={inp} required />
+<textarea placeholder="6. Description de l'économie" value={form.economy_text} onChange={(e) => setForm({ ...form, economy_text: e.target.value })} style={inp} rows={2} required />
+<textarea placeholder="7. Description du peuple, de l'armée, du pays et des traditions" value={form.people_and_neighbors_lore} onChange={(e) => setForm({ ...form, people_and_neighbors_lore: e.target.value })} style={inp} rows={3} required />
+<textarea placeholder="8. Petit résumé de 5 lignes sur l'histoire du pays" value={form.history_text} onChange={(e) => setForm({ ...form, history_text: e.target.value })} style={inp} rows={4} required />
+<button type="submit" style={btn('#38bdf8')}>{lang === 'fr' ? 'Envoyer la demande' : 'Submit'}
+
+)}
+{tab === 'carte' && (
+
+{lang === 'fr' ? 'Carte des 35 000 Provinces & Mers' : 'Map of 35,000 Provinces & Seas'}
+Taux : {world.central_bank_rate}% | Commerce : {world.world_trade_delta}% | Crise : {lang === 'fr' ? activeDis.fr : activeDis.en}
+<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
+{['Europa', 'Ameria Nord', 'Ameria Sud', 'Afriqua', 'Asiana', 'Oceania', 'ALL'].map((c) => (
+<button key={c} onClick={() => setMapCont(c)} style={btn(mapCont === c ? '#0284c7' : '#334155')}>{c === 'ALL' ? 'Toutes (35k)' : c}
+))}
+
+<input placeholder="Rechercher province (ex: Europa Prov. 42)..." value={provQuery} onChange={(e) => setProvQuery(e.target.value)} style={inp} />
+<div style={{ position: 'relative', width: '100%', height: '240px', background: '#0369a1', borderRadius: '8px', border: '2px solid #38bdf8', marginBottom: '12px' }}>
+<span style={{ position: 'absolute', top: '6px', left: '8px', fontSize: '12px', color: '#bae6fd' }}>Océans Atlantia / Pacifia / Méridia
+{shownProvs.map((p) => (
+<div key={p.code} title={p.name} onClick={() => setPickedProv(p)} style={{ position: 'absolute', left: ${p.x}%, top: ${p.y}%, width: '9px', height: '9px', borderRadius: '50%', background: pickedProv?.code === p.code ? '#f43f5e' : p.col, border: '1px solid #fff', cursor: 'pointer' }} />
+))}
+
+{pickedProv && (
+<div style={{ ...box, borderColor: '#38bdf8' }}>
+{pickedProv.name} ({pickedProv.code})
+<button onClick={() => pickProvince(pickedProv.name)} style={{ ...btn('#16a34a'), marginLeft: '10px' }}>+ Ajouter à ma demande
+
+)}
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '6px', maxHeight: '160px', overflowY: 'auto' }}>
+{shownProvs.map((p) => (
+<div key={p.code} onClick={() => setPickedProv(p)} style={{ background: '#0f172a', padding: '6px', borderRadius: '4px', border: '1px solid #334155', cursor: 'pointer', fontSize: '12px' }}>
+{p.name}
+
+))}
+
+
+)}
+{tab === 'pays' && current && (
+
+{current.name} ({current.regime})
+{lang === 'fr' ? current.summary_fr : current.summary_en}
+Provinces : {current.provinces?.join(', ')}
+PIB : {current.gdp_billions || 450} Mds $ ({current.gdp_growth}%) | Inflation : {current.inflation}% | Chômage : {current.unemployment}% | Dette : {current.debt_gdp}% | Militaire : {current.military_power}/100 | Stabilité : {current.stability}/100
+<div style={{ marginBottom: '12px' }}>
+<button onClick={() => setSubTab('reformes')} style={btn(subTab === 'reformes' ? '#16a34a' : '#334155')}>Réformes
+<button onClick={() => setSubTab('missions')} style={btn(subTab === 'missions' ? '#ea580c' : '#334155')}>Missions Spéciales
+<button onClick={() => setSubTab('messages')} style={btn(subTab === 'messages' ? '#2563eb' : '#334155')}>Messages
+
+{subTab === 'reformes' && (
+
+<input placeholder="Votre réforme..." value={newReform} onChange={(e) => setNewReform(e.target.value)} style={inp} />
+<button onClick={enactReform} disabled={loading} style={btn('#16a34a')}>{loading ? 'IA...' : 'Promulguer'}
+{reforms.filter((r) => r.country === current.name).map((r, i) => {r.title} : {lang === 'fr' ? r.reaction_fr : r.reaction_en})}
+)}
+{subTab === 'missions' && (
+
+<select value={mType} onChange={(e) => setMType(e.target.value)} style={inp}>
+Expédition spatiale
+Envahir un pays
+Fusionner avec un pays
+
+<textarea placeholder="Cible et détails..." value={mDetails} onChange={(e) => setMDetails(e.target.value)} style={inp} rows={2} />
+<button onClick={runMission} disabled={loading} style={btn('#ea580c')}>{loading ? 'IA...' : 'Lancer Mission'}
+<div style={{ marginTop: '12px' }}>
+{missions.filter((m) => m.country === current.name).map((m, i) => (
+
+[{m.type}] {m.details}
+{lang === 'fr' ? m.outcome_fr : m.outcome_en}
+))}
+
 
 )}
 {subTab === 'messages' && (
@@ -286,12 +285,20 @@ Utilisez le code avec précaution.
 
 <select value={msgTo} onChange={(e) => setMsgTo(e.target.value)} style={inp}>
 Tous les pays
-{countries.filter((c) => c.name !== current.name).map((c, i) => {c.name})}
+{countries.filter((c) => c.name !== current.name).map((c, i) => (
+{c.name}
+))}
 
 <textarea placeholder="Message aux joueurs..." value={msgBody} onChange={(e) => setMsgBody(e.target.value)} style={inp} rows={2} required />
 <button type="submit" style={btn('#2563eb')}>Envoyer
 
-{messages.map((m) => {m.from} ➔ {m.to} ({m.date}){m.text})}
+<div style={{ marginTop: '12px' }}>
+{messages.map((m) => (
+
+{m.from} ➔ {m.to} ({m.date})
+{m.text}
+))}
+
 
 )}
 
@@ -300,7 +307,14 @@ Tous les pays
 
 Journal de {current.name}
 <button onClick={buildNews} disabled={loading} style={btn('#9333ea')}>{loading ? 'IA...' : 'Générer Journal IA'}
-{news && <div style={{ marginTop: '12px' }}>National{lang === 'fr' ? news.domestic_page_fr : news.domestic_page_en}Monde{lang === 'fr' ? news.world_page_fr : news.world_page_en}}
+{news && (
+<div style={{ marginTop: '12px' }}>
+
+National
+{lang === 'fr' ? news.domestic_page_fr : news.domestic_page_en}
+Monde
+{lang === 'fr' ? news.world_page_fr : news.world_page_en}
+)}
 
 ))}
 {tab === 'admin' && isAdmin && (
@@ -308,17 +322,20 @@ Journal de {current.name}
 Panneau Admin
 Taux directeur : {world.central_bank_rate}%
 <input type="range" min="-1" max="15" step="0.25" value={world.central_bank_rate} onChange={(e) => setWorld({ ...world, central_bank_rate: parseFloat(e.target.value) })} style={{ width: '100%' }} />
-
 Catastrophe mondiale :
 <select value={selDisId} onChange={(e) => setSelDisId(e.target.value)} style={inp}>
-{DISASTERS.map((d) => {lang === 'fr' ? d.fr : d.en})}
+{DISASTERS.map((d) => (
+{lang === 'fr' ? d.fr : d.en}
+))}
 
 <select value={selDur} onChange={(e) => setSelDur(Number(e.target.value))} style={inp}>
-1 mois3 mois6 mois12 mois
+1 mois
+3 mois
+6 mois
+12 mois
 
 <div style={{ color: '#fbbf24', fontSize: '13px', marginBottom: '8px' }}>Effets : {lang === 'fr' ? prevDis.eff_fr : prevDis.eff_en}
 <button onClick={triggerDisaster} style={btn('#ea580c')}>Appliquer & Envoyer à l’IA
-
 Demandes ({pending.length})
 {pending.map((r) => (
 
@@ -326,7 +343,6 @@ Demandes ({pending.length})
 {r.country_name} — {r.requested_provinces.join(', ')}
 <button onClick={() => setOpenReqId(openReqId === r.id ? null : r.id)} style={btn('#475569')}>
 {openReqId === r.id ? 'Masquer' : 'Voir détails'}
-
 
 {openReqId === r.id && (
 <div style={{ background: '#1e293b', padding: '10px', borderRadius: '6px', marginTop: '8px', fontSize: '13px' }}>
