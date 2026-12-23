@@ -1,4 +1,4 @@
-javascript
+
 export const metadata = {
   title: 'EcoNation — Geopolitical & Economic Simulator',
   description: 'Multiplayer geopolitical, economic and diplomatic simulation game.'
