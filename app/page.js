@@ -322,10 +322,9 @@ await supabase.from('countries').update({
 deficit_gdp: newDeficit.toFixed(2),
 debt_gdp: newDebt.toFixed(2),
 last_active_at: new Date().toISOString()
-setStatusMsg(lang === 'fr' ? `Réforme promulguée (coût: ${ref.deficit_cost_pct}% déficit, délai: ${ref.duration_months} mois).` : 'Policy enacted.');
-setStatusMsg(lang === 'fr' ? Réforme promulguée (coût: ${ref.deficit_cost_pct}% déficit, délai: ${ref.duration_months} mois). : Policy enacted.);
+  }).eq('id', country.id);
+  setStatusMsg(lang === 'fr' ? `Réforme promulguée (coût: ${ref.deficit_cost_pct}% déficit, délai: ${ref.duration_months} mois).` : 'Policy enacted.');
 if (user) await loadUserContext(user.id);
-}
 async function generateMyNewspaper() {
 if (!country || !worldState) return;
 setStatusMsg(lang === 'fr' ? 'Rédaction du journal hebdomadaire par l’IA...' : 'AI is writing your weekly newspaper...');
