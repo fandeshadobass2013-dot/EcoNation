@@ -225,7 +225,7 @@ export default function EcoNationApp() {
   async function handleBecomeAdmin() {
     const code = prompt(lang === 'fr' ? 'Entrez le code secret Administrateur :' : 'Enter Admin secret code:');
     if (!code) return;
-Utilisez le code avec précaution.
+
 const { data, error } = await supabase.rpc('claim_admin_role', { secret_code: code });
 if (error || !data) {
 alert(lang === 'fr' ? 'Code incorrect.' : 'Invalid secret code.');
