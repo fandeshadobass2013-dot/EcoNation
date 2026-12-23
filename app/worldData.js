@@ -110,7 +110,6 @@ const REFORM_TEMPLATES = [
   { cat: 'Énergie & Écologie', title: 'Prime à la rénovation thermique des logements', unit: 'Mds $', min: 0, max: 35, step: 5, def: 5, revPerUnit: 0.1, spendPerUnit: 1.0 },
   { cat: 'Santé & Éducation', title: 'Budget annuel de l’hôpital public', unit: 'Mds $', min: 20, max: 200, step: 10, def: 80, revPerUnit: 0, spendPerUnit: 1.0 },
   { cat: 'Santé & Éducation', title: 'Budget de l’Éducation nationale & Universités', unit: 'Mds $', min: 20, max: 180, step: 10, def: 75, revPerUnit: 0.15, spendPerUnit: 1.0 },
-Utilisez le code avec précaution.
 { cat: 'Santé & Éducation', title: 'Salaire des enseignants et chercheurs', unit: '% hausse', min: 0, max: 30, step: 3, def: 3, revPerUnit: 0, spendPerUnit: 1.5 },
 { cat: 'Santé & Éducation', title: 'Bourses étudiantes au mérite et critères sociaux', unit: 'Mds $', min: 0, max: 25, step: 2, def: 6, revPerUnit: 0, spendPerUnit: 1.0 },
 { cat: 'Justice & Sécurité', title: 'Effectifs de police et de gendarmerie', unit: 'k agents', min: 50, max: 400, step: 25, def: 150, revPerUnit: 0, spendPerUnit: 0.08 },
