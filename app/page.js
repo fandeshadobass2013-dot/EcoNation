@@ -285,7 +285,7 @@ stability: aiStats.stability || 70
 }).select().single();
 if (error) return alert(error.message);
 await supabase.from('provinces').update({ owner_country_id: newCountry.id }).in('code', appItem.requested_provinces);
-await supabase.from('country_applications').update({ status: 'approved' }).eq('id', appItem.id)               
+await supabase.from('country_applications').update({ status: 'approved' }).eq('id', appItem.id);           
   setStatusMsg(lang === 'fr' ? `Pays ${appItem.country_name} créé par l’IA !` : `Country ${appItem.country_name} created by AI!`);
 if (user) await loadUserContext(user.id);
 }
@@ -301,7 +301,7 @@ const isAtWar = wars.length > 0;
 let query = supabase.from('reforms_catalog').select('*').eq('approved', true).limit(40);
 if (!isAtWar) query = query.eq('is_wartime_only', false);
 if (q.trim()) {
-query = query.or(title_fr.ilike.%${q}%,title_en.ilike.%${q}%,category.ilike.%${q}%);
+query = query.or(`title_fr.ilike.%${q}%,title_en.ilike.%${q}%,category.ilike.%${q}%`);
 }
 const { data } = await query;
 if (data) setReforms(data);
@@ -322,7 +322,7 @@ await supabase.from('countries').update({
 deficit_gdp: newDeficit.toFixed(2),
 debt_gdp: newDebt.toFixed(2),
 last_active_at: new Date().toISOString()
-}).eq('id', country.id);
+setStatusMsg(lang === 'fr' ? `Réforme promulguée (coût: ${ref.deficit_cost_pct}% déficit, délai: ${ref.duration_months} mois).` : 'Policy enacted.');
 setStatusMsg(lang === 'fr' ? Réforme promulguée (coût: ${ref.deficit_cost_pct}% déficit, délai: ${ref.duration_months} mois). : Policy enacted.);
 if (user) await loadUserContext(user.id);
 }
