@@ -1,96 +1,118 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 export default function EcoNationApp() {
   const ADMIN_CODE = 'codeeconation';
   const [lang, setLang] = useState('fr');
   const [tab, setTab] = useState('accueil');
+  const [subTab, setSubTab] = useState('reformes');
   const [isAdmin, setIsAdmin] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [realTime, setRealTime] = useState('');
 
   useEffect(() => {
-    const updateClock = () => {
-      const now = new Date();
-      setRealTime(now.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'full', timeStyle: 'short' }));
-    };
-    updateClock();
-    const timer = setInterval(updateClock, 30000);
-    return () => clearInterval(timer);
+    const tick = () => setRealTime(new Date().toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'full', timeStyle: 'short' }));
+    tick();
+    const t = setInterval(tick, 30000);
+    return () => clearInterval(t);
   }, [lang]);
 
+  const allProvinces = useMemo(() => {
+    const regions = [
+      { c: 'Europa', p: 'EU', n: 6500, x0: 44, x1: 58, y0: 18, y1: 36, col: '#22c55e' },
+      { c: 'Ameria Nord', p: 'NA', n: 6000, x0: 10, x1: 32, y0: 16, y1: 42, col: '#16a34a' },
+      { c: 'Ameria Sud', p: 'SA', n: 4500, x0: 24, x1: 38, y0: 52, y1: 84, col: '#15803d' },
+      { c: 'Afriqua', p: 'AF', n: 7000, x0: 44, x1: 62, y0: 42, y1: 78, col: '#eab308' },
+      { c: 'Asiana', p: 'AS', n: 8500, x0: 60, x1: 88, y0: 16, y1: 54, col: '#10b981' },
+      { c: 'Oceania', p: 'OC', n: 2500, x0: 76, x1: 92, y0: 62, y1: 84, col: '#14b8a6' },
+    ];
+    const list = [];
+    regions.forEach((r) => {
+      for (let i = 1; i <= r.n; i++) {
+        const x = Number((r.x0 + (((i * 37) % 100) / 100) * (r.x1 - r.x0)).toFixed(1));
+        const y = Number((r.y0 + (((i * 53) % 100) / 100) * (r.y1 - r.y0)).toFixed(1));
+        list.push({ code: `${r.p}-${String(i).padStart(4, '0')}`, name: `${r.c} Prov. ${i}`, continent: r.c, x, y, col: r.col });
+      }
+    });
+    return list;
+  }, []);
+
+  const [mapCont, setMapCont] = useState('Europa');
+  const [provQuery, setProvQuery] = useState('');
+  const [pickedProv, setPickedProv] = useState(null);
+
   const disastersList = [
-    { id: 'none', fr: 'Aucune catastrophe', en: 'No disaster', effects_fr: 'Aucun impact négatif sur le commerce mondial.', effects_en: 'No negative impact on world trade.', gdp: 0, inf: 0, trade: 0 },
-    { id: 'quake', fr: 'Séisme majeur (Magnitude 8.5)', en: 'Major Earthquake (8.5)', effects_fr: 'Baisse de 2% du commerce mondial, baisse de 0,25% de la croissance PIB.', effects_en: '-2% world trade, -0.25% GDP growth.', gdp: -0.25, inf: 0.2, trade: -2 },
-    { id: 'strait', fr: 'Blocage d’un détroit stratégique', en: 'Strategic Strait Blockade', effects_fr: 'Hausse de l’inflation de 2,5%, baisse du commerce mondial de 6% et baisse de la croissance de 1%.', effects_en: '+2.5% inflation, -6% world trade, -1% GDP growth.', gdp: -1.0, inf: 2.5, trade: -6 },
-    { id: 'tsunami', fr: 'Tsunami dévastateur sur les ports', en: 'Devastating Port Tsunami', effects_fr: 'Baisse de 4% du commerce mondial, hausse de l’inflation de 1,2%, baisse de la croissance de 0,6%.', effects_en: '-4% world trade, +1.2% inflation, -0.6% GDP growth.', gdp: -0.6, inf: 1.2, trade: -4 },
-    { id: 'volcano', fr: 'Éruption volcanique majeure', en: 'Major Volcanic Eruption', effects_fr: 'Baisse de 3% du commerce mondial, hausse de l’inflation de 1,8%, baisse de la croissance de 0,8%.', effects_en: '-3% world trade, +1.8% inflation, -0.8% GDP growth.', gdp: -0.8, inf: 1.8, trade: -3 },
-    { id: 'drought', fr: 'Méga-sécheresse mondiale', en: 'Global Mega-drought', effects_fr: 'Hausse de l’inflation alimentaire de 3,0%, baisse de la croissance de 0,7%.', effects_en: '+3.0% food inflation, -0.7% GDP growth.', gdp: -0.7, inf: 3.0, trade: -1.5 },
-    { id: 'crash', fr: 'Krach financier mondial', en: 'Global Financial Crash', effects_fr: 'Baisse du commerce mondial de 5%, baisse de la croissance de 1,5%, baisse de l’inflation de 0,5%.', effects_en: '-5% world trade, -1.5% GDP growth, -0.5% inflation.', gdp: -1.5, inf: -0.5, trade: -5 },
+    { id: 'none', fr: 'Aucune catastrophe', en: 'No disaster', eff_fr: 'Aucun impact négatif.', eff_en: 'No negative impact.', gdp: 0, inf: 0, trade: 0 },
+    { id: 'quake', fr: 'Séisme majeur (8.5)', en: 'Major Earthquake (8.5)', eff_fr: 'Baisse de 2% du commerce mondial, baisse de 0,25% de la croissance.', eff_en: '-2% world trade, -0.25% GDP growth.', gdp: -0.25, inf: 0.2, trade: -2 },
+    { id: 'strait', fr: 'Blocage d’un détroit stratégique', en: 'Strait Blockade', eff_fr: 'Hausse inflation +2,5%, baisse commerce -6%, baisse croissance -1%.', eff_en: '+2.5% inflation, -6% trade, -1% GDP.', gdp: -1.0, inf: 2.5, trade: -6 },
+    { id: 'tsunami', fr: 'Tsunami dévastateur', en: 'Devastating Tsunami', eff_fr: 'Baisse commerce -4%, inflation +1,2%, croissance -0,6%.', eff_en: '-4% trade, +1.2% inflation, -0.6% GDP.', gdp: -0.6, inf: 1.2, trade: -4 },
+    { id: 'volcano', fr: 'Éruption volcanique majeure', en: 'Volcanic Eruption', eff_fr: 'Baisse commerce -3%, inflation +1,8%, croissance -0,8%.', eff_en: '-3% trade, +1.8% inflation, -0.8% GDP.', gdp: -0.8, inf: 1.8, trade: -3 },
+    { id: 'drought', fr: 'Méga-sécheresse mondiale', en: 'Global Mega-drought', eff_fr: 'Inflation alimentaire +3,0%, croissance -0,7%.', eff_en: '+3.0% food inflation, -0.7% GDP.', gdp: -0.7, inf: 3.0, trade: -1.5 },
+    { id: 'crash', fr: 'Krach financier mondial', en: 'Financial Crash', eff_fr: 'Commerce -5%, croissance -1,5%, inflation -0,5%.', eff_en: '-5% trade, -1.5% GDP, -0.5% inflation.', gdp: -1.5, inf: -0.5, trade: -5 },
   ];
 
-  const [world, setWorld] = useState({
-    central_bank_rate: 3.5,
-    disaster_id: 'none',
-    disaster_label_fr: 'Aucune catastrophe',
-    disaster_effects_fr: 'Aucun impact négatif sur le commerce mondial.',
-    disaster_duration: 0,
-    world_trade_delta: 0,
-  });
-
-  const [selectedDisasterId, setSelectedDisasterId] = useState('none');
-  const [selectedDuration, setSelectedDuration] = useState(3);
+  const [world, setWorld] = useState({ central_bank_rate: 3.5, disaster_id: 'none', disaster_label_fr: 'Aucune catastrophe', disaster_effects_fr: 'Aucun impact négatif.', disaster_duration: 0, world_trade_delta: 0 });
+  const [selDisId, setSelDisId] = useState('none');
+  const [selDur, setSelDur] = useState(3);
   const [pending, setPending] = useState([]);
   const [countries, setCountries] = useState([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [reforms, setReforms] = useState([]);
   const [newReform, setNewReform] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [msgTo, setMsgTo] = useState('');
+  const [msgBody, setMsgBody] = useState('');
+  const [missions, setMissions] = useState([]);
+  const [mType, setMType] = useState('Expédition spatiale');
+  const [mDetails, setMDetails] = useState('');
   const [news, setNews] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ country_name: '', regime: 'République', economy_text: '', population: '15 000 000', official_language: 'Français', requested_provinces: 'Nord, Sud', people_and_neighbors_lore: '' });
+  const [form, setForm] = useState({ country_name: '', regime: '', requested_gdp: '', official_language: '', requested_provinces: '', economy_text: '', people_and_neighbors_lore: '', history_text: '' });
 
   useEffect(() => {
-    const s = localStorage.getItem('econation_v4');
+    const s = localStorage.getItem('econation_v6');
     if (s) {
       const p = JSON.parse(s);
       if (p.world) setWorld(p.world);
       if (p.countries) setCountries(p.countries);
       if (p.pending) setPending(p.pending);
       if (p.reforms) setReforms(p.reforms);
+      if (p.messages) setMessages(p.messages);
+      if (p.missions) setMissions(p.missions);
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('econation_v4', JSON.stringify({ world, countries, pending, reforms }));
-  }, [world, countries, pending, reforms]);
+    localStorage.setItem('econation_v6', JSON.stringify({ world, countries, pending, reforms, messages, missions }));
+  }, [world, countries, pending, reforms, messages, missions]);
 
-  const applyDisaster = () => {
-    const d = disastersList.find((x) => x.id === selectedDisasterId) || disastersList[0];
-    const dur = d.id === 'none' ? 0 : selectedDuration;
-    setWorld({
-      ...world,
-      disaster_id: d.id,
-      disaster_label_fr: d.fr,
-      disaster_effects_fr: d.effects_fr,
-      disaster_duration: dur,
-      world_trade_delta: d.trade,
-    });
-    if (d.id !== 'none') {
-      setCountries(countries.map((c) => ({
-        ...c,
-        gdp_growth: Number((c.gdp_growth + d.gdp).toFixed(2)),
-        inflation: Number((c.inflation + d.inf).toFixed(2)),
-      })));
-    }
-    alert(lang === 'fr' ? `Décision enregistrée et envoyée aux moteurs IA (${d.fr} - ${dur} mois).` : `Decision saved & sent to AI engines.`);
+  const shownProvs = useMemo(() => {
+    const q = provQuery.trim().toLowerCase();
+    return allProvinces.filter((p) => (mapCont === 'ALL' || p.continent === mapCont) && (!q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q))).slice(0, 100);
+  }, [allProvinces, mapCont, provQuery]);
+
+  const pickProvinceForForm = (pName) => {
+    const arr = form.requested_provinces ? form.requested_provinces.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    if (!arr.includes(pName)) setForm({ ...form, requested_provinces: [...arr, pName].join(', ') });
+    alert(lang === 'fr' ? `Province "${pName}" ajoutée à votre formulaire !` : `Province "${pName}" added to form!`);
   };
 
-  const submitRequest = (e) => {
+  const triggerDisaster = () => {
+    const d = disastersList.find((x) => x.id === selDisId) || disastersList[0];
+    const dur = d.id === 'none' ? 0 : selDur;
+    setWorld({ ...world, disaster_id: d.id, disaster_label_fr: d.fr, disaster_effects_fr: d.eff_fr, disaster_duration: dur, world_trade_delta: d.trade });
+    if (d.id !== 'none') {
+      setCountries(countries.map((c) => ({ ...c, gdp_growth: Number((c.gdp_growth + d.gdp).toFixed(2)), inflation: Number((c.inflation + d.inf).toFixed(2)) })));
+    }
+    alert(lang === 'fr' ? `Décision enregistrée et transmise à l'IA (${d.fr}).` : 'Decision saved & sent to AI.');
+  };
+
+  const sendCountryReq = (e) => {
     e.preventDefault();
-    const item = { id: Date.now(), ...form, requested_provinces: form.requested_provinces.split(',').map((s) => s.trim()) };
+    const item = { id: Date.now(), ...form, requested_provinces: form.requested_provinces.split(',').map((s) => s.trim()).filter(Boolean) };
     setPending([...pending, item]);
-    setForm({ ...form, country_name: '', economy_text: '', people_and_neighbors_lore: '' });
+    setForm({ country_name: '', regime: '', requested_gdp: '', official_language: '', requested_provinces: '', economy_text: '', people_and_neighbors_lore: '', history_text: '' });
     alert(lang === 'fr' ? 'Demande envoyée aux Admins !' : 'Request sent to Admins!');
   };
 
@@ -100,207 +122,244 @@ export default function EcoNationApp() {
       const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'generate_country', payload: item }) });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
-      setCountries([...countries, { name: item.country_name, regime: item.regime, provinces: item.requested_provinces, ...data }]);
+      setCountries([...countries, { name: item.country_name, regime: item.regime, provinces: item.requested_provinces, language: item.official_language, ...data }]);
       setPending(pending.filter((r) => r.id !== item.id));
       setActiveIdx(countries.length);
-      alert(lang === 'fr' ? 'Pays accepté et généré par Gemini 3.5 !' : 'Country approved!');
+      setTab('pays');
     } catch (err) {
       alert('Erreur : ' + err.message);
     }
     setLoading(false);
   };
 
-  const voteReform = async () => {
+  const enactReform = async () => {
     if (!newReform.trim() || !countries[activeIdx]) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'evaluate_reform', payload: { country: countries[activeIdx], reform: newReform, world } }),
-      });
-      const impact = await res.json();
-      if (impact.error) throw new Error(impact.error);
-
-      const updated = countries.map((c, idx) => idx !== activeIdx ? c : {
-        ...c,
-        gdp_growth: Number((c.gdp_growth + (impact.gdp_delta || 0)).toFixed(2)),
-        inflation: Number((c.inflation + (impact.inflation_delta || 0)).toFixed(2)),
-        unemployment: Number((c.unemployment + (impact.unemployment_delta || 0)).toFixed(2)),
-        debt_gdp: Number((c.debt_gdp + (impact.debt_delta || 0)).toFixed(2)),
-        stability: Math.min(100, Math.max(0, Math.round(c.stability + (impact.stability_delta || 0)))),
-      });
-      setCountries(updated);
-      setReforms([...reforms, { title: newReform, date: realTime, reaction_fr: impact.reaction_fr, reaction_en: impact.reaction_en }]);
+      const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'evaluate_reform', payload: { country: countries[activeIdx], reform: newReform, world } }) });
+      const imp = await res.json();
+      if (imp.error) throw new Error(imp.error);
+      setCountries(countries.map((c, i) => i !== activeIdx ? c : { ...c, gdp_growth: Number((c.gdp_growth + (imp.gdp_delta || 0)).toFixed(2)), inflation: Number((c.inflation + (imp.inflation_delta || 0)).toFixed(2)), unemployment: Number((c.unemployment + (imp.unemployment_delta || 0)).toFixed(2)), debt_gdp: Number((c.debt_gdp + (imp.debt_delta || 0)).toFixed(2)), stability: Math.min(100, Math.max(0, Math.round(c.stability + (imp.stability_delta || 0)))) }));
+      setReforms([...reforms, { country: countries[activeIdx].name, title: newReform, reaction_fr: imp.reaction_fr, reaction_en: imp.reaction_en }]);
       setNewReform('');
-    } catch (err) {
-      alert('Erreur Réforme IA : ' + err.message);
-    }
-    setLoading(false);
-  };
-
-  const makeNews = async () => {
-    if (!countries[activeIdx]) return;
-    setLoading(true);
-    try {
-      const res = await fetch('/api/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'generate_newspaper', payload: { game_month: realTime, country: countries[activeIdx], world, reforms } }),
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-      setNews(data);
     } catch (err) {
       alert('Erreur : ' + err.message);
     }
     setLoading(false);
   };
-  const current = countries[activeIdx];
-  const activeDisObj = disastersList.find((d) => d.id === world.disaster_id) || disastersList[0];
-  const previewDisObj = disastersList.find((d) => d.id === selectedDisasterId) || disastersList[0];
 
-  const box = { background: '#0f172a', padding: '14px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
-  const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
-  const btn = (bg) => ({ padding: '10px 14px', background: bg, color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', marginRight: '8px', fontWeight: 'bold' });
-
-  return (
-    <div style={{ padding: '24px', fontFamily: 'sans-serif', background: '#0f172a', color: '#fff', minHeight: '100vh' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '8px' }}>
-        <div>
-          <h1 style={{ color: '#38bdf8', margin: 0 }}>ECONATION</h1>
-          <small style={{ color: '#94a3b8' }}>{lang === 'fr' ? 'Heure & Date officielles :' : 'Official Real Time:'} <strong>{realTime}</strong></small>
-        </div>
-        <div>
-          <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} style={btn('#475569')}>{lang === 'fr' ? '🇬🇧 EN' : '🇫🇷 FR'}</button>
-          {isAdmin ? (
-            <span style={{ background: '#dc2626', padding: '8px 12px', borderRadius: '6px', fontWeight: 'bold' }}>Admin ({pending.length})</span>
-          ) : (
-            <button onClick={() => setShowAdmin(!showAdmin)} style={btn('#334155')}>{lang === 'fr' ? 'Devenir Admin' : 'Become Admin'}</button>
-          )}
-        </div>
-      </div>
-
-      {showAdmin && !isAdmin && (
-        <div style={box}>
-          <input type="password" placeholder="Code admin..." value={codeInput} onChange={(e) => setCodeInput(e.target.value)} style={inp} />
-          <button onClick={() => { if (codeInput.trim().toLowerCase() === ADMIN_CODE) { setIsAdmin(true); setShowAdmin(false); } else alert(lang === 'fr' ? 'Code faux' : 'Wrong code'); }} style={btn('#2563eb')}>
-            {lang === 'fr' ? 'Valider' : 'Submit'}
-          </button>
-        </div>
-      )}
-
-      <div style={{ marginBottom: '20px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-        <button onClick={() => setTab('accueil')} style={btn(tab === 'accueil' ? '#2563eb' : '#334155')}>{lang === 'fr' ? 'Demander Pays' : 'Request Country'}</button>
-        <button onClick={() => setTab('carte')} style={btn(tab === 'carte' ? '#0d9488' : '#334155')}>{lang === 'fr' ? 'Monde' : 'World'}</button>
-        <button onClick={() => setTab('pays')} style={btn(tab === 'pays' ? '#16a34a' : '#334155')}>{lang === 'fr' ? 'Mon Pays' : 'My Country'}</button>
-        <button onClick={() => setTab('journal')} style={btn(tab === 'journal' ? '#9333ea' : '#334155')}>{lang === 'fr' ? 'Journal IA' : 'AI News'}</button>
-        {isAdmin && <button onClick={() => setTab('admin')} style={btn(tab === 'admin' ? '#dc2626' : '#7f1d1d')}>Admin ({pending.length})</button>}
-      </div>
-
-      <div style={{ background: '#1e293b', padding: '20px', borderRadius: '8px' }}>
-        {tab === 'accueil' && (
-          <form onSubmit={submitRequest}>
-            <h2>{lang === 'fr' ? 'Demander la création d’un Pays' : 'Request a Country'}</h2>
-            <input placeholder={lang === 'fr' ? 'Nom du pays' : 'Country name'} value={form.country_name} onChange={(e) => setForm({ ...form, country_name: e.target.value })} style={inp} required />
-            <input placeholder={lang === 'fr' ? 'Régime politique' : 'Regime'} value={form.regime} onChange={(e) => setForm({ ...form, regime: e.target.value })} style={inp} />
-            <input placeholder="Population" value={form.population} onChange={(e) => setForm({ ...form, population: e.target.value })} style={inp} />
-            <input placeholder={lang === 'fr' ? 'Langue officielle' : 'Official language'} value={form.official_language} onChange={(e) => setForm({ ...form, official_language: e.target.value })} style={inp} />
-            <input placeholder={lang === 'fr' ? 'Provinces (séparées par virgule)' : 'Provinces (comma separated)'} value={form.requested_provinces} onChange={(e) => setForm({ ...form, requested_provinces: e.target.value })} style={inp} required />
-            <textarea placeholder={lang === 'fr' ? 'Économie et ressources' : 'Economy'} value={form.economy_text} onChange={(e) => setForm({ ...form, economy_text: e.target.value })} style={inp} required />
-            <textarea placeholder={lang === 'fr' ? 'Peuple, voisins, armée' : 'People, neighbors, military'} value={form.people_and_neighbors_lore} onChange={(e) => setForm({ ...form, people_and_neighbors_lore: e.target.value })} style={inp} />
-            <button type="submit" style={btn('#38bdf8')}>{lang === 'fr' ? 'Envoyer aux Admins' : 'Send to Admins'}</button>
-          </form>
-        )}
-
-        {tab === 'carte' && (
-          <div>
-            <h2>{lang === 'fr' ? `Monde (${countries.length} pays)` : `World (${countries.length} countries)`}</h2>
-            <div style={box}>
-              <strong>{lang === 'fr' ? 'Taux directeur mondial :' : 'Central Bank Rate:'}</strong> {world.central_bank_rate}%<br />
-              <strong>{lang === 'fr' ? 'Commerce mondial :' : 'World Trade:'}</strong> {world.world_trade_delta > 0 ? `+${world.world_trade_delta}%` : `${world.world_trade_delta}%`}<br />
-              <strong>{lang === 'fr' ? 'Événement actif :' : 'Active Event:'}</strong> {lang === 'fr' ? activeDisObj.fr : activeDisObj.en} {world.disaster_duration > 0 ? `(${world.disaster_duration} mois)` : ''}<br />
-              <small style={{ color: '#fbbf24' }}>{lang === 'fr' ? activeDisObj.effects_fr : activeDisObj.effects_en}</small>
-            </div>
-            {countries.map((c, i) => (
-              <div key={i} style={box}>
-                <strong>{c.name}</strong> ({c.regime}) — Provinces : {c.provinces?.join(', ')}
-                <button onClick={() => { setActiveIdx(i); setTab('pays'); }} style={{ ...btn('#2563eb'), marginLeft: '10px' }}>{lang === 'fr' ? 'Gérer' : 'Manage'}</button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {tab === 'pays' && (!current ? <p>{lang === 'fr' ? 'Aucun pays actif.' : 'No active country.'}</p> : (
-          <div>
-            <h2>{current.name} ({current.regime})</h2>
-            <p>{lang === 'fr' ? current.summary_fr : current.summary_en}</p>
-            <div style={box}>
-              <strong>Provinces :</strong> {current.provinces?.join(', ')}<br /><br />
-              PIB : <strong>{current.gdp_growth}%</strong> | Inflation : <strong>{current.inflation}%</strong> | Chômage : <strong>{current.unemployment}%</strong> | Dette : <strong>{current.debt_gdp}%</strong> | Militaire : <strong>{current.military_power}/100</strong> | Stabilité : <strong>{current.stability}/100</strong>
-            </div>
-            <h3>{lang === 'fr' ? 'Voter une réforme (Calculée par IA)' : 'Vote a Reform (AI Evaluated)'}</h3>
-            <input placeholder={lang === 'fr' ? 'Ex: Baisse des impôts, construction d’un port...' : 'Ex: Tax cut, build a port...'} value={newReform} onChange={(e) => setNewReform(e.target.value)} style={inp} />
-            <button onClick={voteReform} disabled={loading} style={btn('#16a34a')}>{loading ? (lang === 'fr' ? 'Calcul IA...' : 'AI Calculating...') : (lang === 'fr' ? 'Promulguer (IA)' : 'Enact (AI)')}</button>
-            <ul style={{ marginTop: '14px' }}>
-              {reforms.map((r, i) => (
-                <li key={i} style={{ marginBottom: '8px' }}>
-                  <strong>{r.title}</strong> — <em style={{ color: '#38bdf8' }}>{lang === 'fr' ? r.reaction_fr : r.reaction_en}</em>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-
-        {tab === 'journal' && (!current ? <p>{lang === 'fr' ? 'Créez un pays d’abord.' : 'Create a country first.'}</p> : (
-          <div>
-            <h2>{lang === 'fr' ? `Journal de ${current.name}` : `${current.name} Newspaper`}</h2>
-            <button onClick={makeNews} disabled={loading} style={btn('#9333ea')}>{loading ? (lang === 'fr' ? 'Rédaction IA...' : 'AI Writing...') : (lang === 'fr' ? 'Générer Journal IA' : 'Generate AI News')}</button>
-            {news && (
-              <div style={{ marginTop: '15px' }}>
-                <div style={box}><h3>{lang === 'fr' ? 'Actualités Nationales' : 'Domestic News'}</h3><p style={{ whiteSpace: 'pre-line' }}>{lang === 'fr' ? news.domestic_page_fr : news.domestic_page_en}</p></div>
-                <div style={box}><h3>{lang === 'fr' ? 'Géopolitique Mondiale' : 'World Geopolitics'}</h3><p style={{ whiteSpace: 'pre-line' }}>{lang === 'fr' ? news.world_page_fr : news.world_page_en}</p></div>
-              </div>
-            )}
-          </div>
-        ))}
-
-        {tab === 'admin' && isAdmin && (
-          <div>
-            <h2>{lang === 'fr' ? 'Panneau Admin' : 'Admin Panel'}</h2>
-            <div style={box}>
-              <label>{lang === 'fr' ? 'Taux directeur mondial :' : 'Central Bank Rate:'} <strong>{world.central_bank_rate}%</strong></label>
-              <input type="range" min="-1" max="15" step="0.25" value={world.central_bank_rate} onChange={(e) => setWorld({ ...world, central_bank_rate: parseFloat(e.target.value) })} style={{ width: '100%', cursor: 'pointer' }} />
-            </div>
-
-            <div style={box}>
-              <label><strong>{lang === 'fr' ? 'Catastrophe / Événement mondial :' : 'Disaster / Global Event:'}</strong></label>
-              <select value={selectedDisasterId} onChange={(e) => setSelectedDisasterId(e.target.value)} style={inp}>
-                {disastersList.map((d) => <option key={d.id} value={d.id}>{lang === 'fr' ? d.fr : d.en}</option>)}
-              </select>
-
+  const runMission = async () => {
+    if (!mDetails.trim() || !countries[activeIdx]) return;
+    setLoading(true);
+    try {
+      const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'special_mission', payload: { country: countries[activeIdx], missionType: mType, details: mDetails, world } }) });
+      const out = await res.json();
+      if (out.error) throw new Error(out.error);
+      setCountries(countries.map((c, i) => i !== activeIdx ? c : { ...c, gdp_growth: Number((c.gdp_growth + (out.gdp_delta || 0)).toFixed(2)), military_power: Math.min(100, Math.max(0, Math.round(c.military_power + (out.military_delta || 0)))), stability: Math.min(100, Math.max(0, Math.round(c.stability + (out.stability_delta || 0)))), debt_gdp: Number((c.debt_gdp + (out.debt_delta || 0)).toFixed(2)) }));
 Utilisez le code avec précaution.
-{lang === 'fr' ? 'Durée (en mois) :' : 'Duration (months):'}
-<select value={selectedDuration} onChange={(e) => setSelectedDuration(Number(e.target.value))} style={inp}>
-1 {lang === 'fr' ? 'mois' : 'month'}
-3 {lang === 'fr' ? 'mois' : 'months'}
-6 {lang === 'fr' ? 'mois' : 'months'}
-12 {lang === 'fr' ? 'mois' : 'months'}
-<div style={{ background: '#1e293b', padding: '10px', borderRadius: '6px', marginBottom: '10px', color: '#fbbf24', fontSize: '13px' }}>
-{lang === 'fr' ? 'Effets annoncés :' : 'Announced effects:'} {lang === 'fr' ? previewDisObj.effects_fr : previewDisObj.effects_en}
-<button onClick={applyDisaster} style={btn('#ea580c')}>
-{lang === 'fr' ? 'Déclencher & Envoyer aux IA' : 'Trigger & Send to AI'}
+setMissions([...missions, { country: countries[activeIdx].name, type: mType, details: mDetails, outcome_fr: out.outcome_fr, outcome_en: out.outcome_en }]);
+setMDetails('');
+} catch (err) {
+alert('Erreur : ' + err.message);
+}
+setLoading(false);
+};
+const sendMsg = (e) => {
+e.preventDefault();
+if (!msgBody.trim() || !countries[activeIdx]) return;
+const to = msgTo || countries.find((_, i) => i !== activeIdx)?.name || 'Canal Mondial';
+setMessages([...messages, { id: Date.now(), from: countries[activeIdx].name, to, text: msgBody, date: realTime }]);
+setMsgBody('');
+};
+const buildNews = async () => {
+if (!countries[activeIdx]) return;
+setLoading(true);
+try {
+const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'generate_newspaper', payload: { game_month: realTime, country: countries[activeIdx], world, reforms, missions } }) });
+const data = await res.json();
+if (data.error) throw new Error(data.error);
+setNews(data);
+} catch (err) {
+alert('Erreur : ' + err.message);
+}
+setLoading(false);
+};
+const current = countries[activeIdx];
+const activeDis = disastersList.find((d) => d.id === world.disaster_id) || disastersList[0];
+const prevDis = disastersList.find((d) => d.id === selDisId) || disastersList[0];
+const box = { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
+const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
+const btn = (bg) => ({ padding: '10px 14px', background: bg, color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', marginRight: '8px', fontWeight: 'bold' });
+return (
+<div style={{ padding: '20px', fontFamily: 'sans-serif', background: '#0f172a', color: '#fff', minHeight: '100vh' }}>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '8px' }}>
 
-{lang === 'fr' ? Demandes en attente (${pending.length}) : Pending Requests (${pending.length})}
+<h1 style={{ color: '#38bdf8', margin: 0 }}>ECONATION
+<small style={{ color: '#94a3b8' }}>{realTime}
+
+
+<button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} style={btn('#475569')}>{lang === 'fr' ? '🇬🇧 EN' : '🇫🇷 FR'}
+{isAdmin ? <span style={{ background: '#dc2626', padding: '8px 12px', borderRadius: '6px', fontWeight: 'bold' }}>Admin ({pending.length}) : <button onClick={() => setShowAdmin(!showAdmin)} style={btn('#334155')}>Devenir Admin}
+
+{showAdmin && !isAdmin && (
+
+<input type="password" placeholder="Code admin..." value={codeInput} onChange={(e) => setCodeInput(e.target.value)} style={inp} />
+<button onClick={() => { if (codeInput.trim().toLowerCase() === ADMIN_CODE) { setIsAdmin(true); setShowAdmin(false); } else alert('Code faux'); }} style={btn('#2563eb')}>Valider
+
+)}
+<div style={{ marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+<button onClick={() => setTab('accueil')} style={btn(tab === 'accueil' ? '#2563eb' : '#334155')}>{lang === 'fr' ? 'Demande de Pays' : 'Country Request'}
+<button onClick={() => setTab('carte')} style={btn(tab === 'carte' ? '#0d9488' : '#334155')}>{lang === 'fr' ? 'Carte (35 000 Provinces)' : 'World Map (35k)'}
+{countries.length > 0 && (
+<button onClick={() => setTab('pays')} style={btn(tab === 'pays' ? '#16a34a' : '#15803d')}>
+★ {lang === 'fr' ? Accès au Pays (${current?.name}) : Country Access (${current?.name})}
+
+)}
+<button onClick={() => setTab('journal')} style={btn(tab === 'journal' ? '#9333ea' : '#334155')}>{lang === 'fr' ? 'Journal IA' : 'AI News'}
+{isAdmin && <button onClick={() => setTab('admin')} style={btn(tab === 'admin' ? '#dc2626' : '#7f1d1d')}>Admin ({pending.length})}
+<div style={{ background: '#1e293b', padding: '20px', borderRadius: '8px' }}>
+{tab === 'accueil' && (
+
+{lang === 'fr' ? 'Demande de création de Pays' : 'Country Creation Request'}
+<input placeholder="1. Nom du pays (ex: République d'Avalon)" value={form.country_name} onChange={(e) => setForm({ ...form, country_name: e.target.value })} style={inp} required />
+<input placeholder="2. Régime politique (ex: République fédérale, Monarchie constitutionnelle...)" value={form.regime} onChange={(e) => setForm({ ...form, regime: e.target.value })} style={inp} required />
+<input placeholder="3. PIB estimé (ex: 450 milliards $)" value={form.requested_gdp} onChange={(e) => setForm({ ...form, requested_gdp: e.target.value })} style={inp} required />
+<input placeholder="4. Langue officielle (ex: Français, Anglais...)" value={form.official_language} onChange={(e) => setForm({ ...form, official_language: e.target.value })} style={inp} required />
+<input placeholder="5. Provinces choisies sur la carte (ex: Europa Prov. 12, Europa Prov. 13)" value={form.requested_provinces} onChange={(e) => setForm({ ...form, requested_provinces: e.target.value })} style={inp} required />
+<textarea placeholder="6. Description de l'économie (ressources, industries, agriculture, commerce...)" value={form.economy_text} onChange={(e) => setForm({ ...form, economy_text: e.target.value })} style={inp} rows={3} required />
+<textarea placeholder="7. Description du peuple, de l'armée, du pays et des traditions" value={form.people_and_neighbors_lore} onChange={(e) => setForm({ ...form, people_and_neighbors_lore: e.target.value })} style={inp} rows={3} required />
+<textarea placeholder="8. Petit résumé de 5 lignes sur l'histoire du pays" value={form.history_text} onChange={(e) => setForm({ ...form, history_text: e.target.value })} style={inp} rows={4} required />
+<button type="submit" style={btn('#38bdf8')}>{lang === 'fr' ? 'Envoyer la demande' : 'Submit Request'}
+
+)}
+{tab === 'carte' && (
+
+{lang === 'fr' ? 'Carte Mondiale des 35 000 Provinces & Mers' : 'World Map of 35,000 Provinces & Seas'}
+
+Taux directeur : {world.central_bank_rate}% | Commerce mondial : {world.world_trade_delta}% | Crise : {lang === 'fr' ? activeDis.fr : activeDis.en}
+<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+{['Europa', 'Ameria Nord', 'Ameria Sud', 'Afriqua', 'Asiana', 'Oceania', 'ALL'].map((c) => (
+<button key={c} onClick={() => setMapCont(c)} style={btn(mapCont === c ? '#0284c7' : '#334155')}>{c === 'ALL' ? 'Toutes (35 000)' : c}
+))}
+
+<input placeholder="Rechercher une province (ex: Europa Prov. 42 ou EU-0042)..." value={provQuery} onChange={(e) => setProvQuery(e.target.value)} style={inp} />
+<div style={{ position: 'relative', width: '100%', height: '300px', background: '#0369a1', borderRadius: '8px', border: '2px solid #38bdf8', overflow: 'hidden', marginBottom: '12px' }}>
+<span style={{ position: 'absolute', top: '8px', left: '10px', fontSize: '12px', color: '#bae6fd' }}>Océan Atlantia / Pacifia / Méridia — Cliquez sur un point de province
+{shownProvs.map((p) => (
+<div
+key={p.code}
+title={${p.name} (${p.code})}
+onClick={() => setPickedProv(p)}
+style={{ position: 'absolute', left: ${p.x}%, top: ${p.y}%, width: '10px', height: '10px', borderRadius: '50%', background: pickedProv?.code === p.code ? '#f43f5e' : p.col, border: '1px solid #fff', cursor: 'pointer' }}
+/>
+))}
+{pickedProv && (
+<div style={{ ...box, borderColor: '#38bdf8' }}>
+Province sélectionnée : {pickedProv.name} ({pickedProv.code}) — Continent : {pickedProv.continent}
+<button onClick={() => pickProvinceForForm(pickedProv.name)} style={{ ...btn('#16a34a'), marginLeft: '12px' }}>
++ Ajouter à ma demande de pays
+
+
+)}
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px', maxHeight: '220px', overflowY: 'auto' }}>
+{shownProvs.map((p) => (
+<div key={p.code} onClick={() => setPickedProv(p)} style={{ background: '#0f172a', padding: '8px', borderRadius: '6px', border: '1px solid #334155', cursor: 'pointer', fontSize: '13px' }}>
+{p.name}
+<small style={{ color: '#94a3b8' }}>{p.code}
+
+))}
+
+
+)}
+{tab === 'pays' && current && (
+
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '12px' }}>
+<h2 style={{ color: '#38bdf8', margin: 0 }}>{current.name} ({current.regime})
+{countries.length > 1 && (
+<select value={activeIdx} onChange={(e) => setActiveIdx(Number(e.target.value))} style={{ padding: '8px', background: '#0f172a', color: '#fff', borderRadius: '6px' }}>
+{countries.map((c, idx) => {c.name})}
+
+)}
+{lang === 'fr' ? current.summary_fr : current.summary_en}
+Provinces : {current.provinces?.join(', ')}
+
+PIB : {current.gdp_billions || 450} Mds $ ({current.gdp_growth}%) | Inflation : {current.inflation}% | Chômage : {current.unemployment}% | Dette : {current.debt_gdp}% | Militaire : {current.military_power}/100 | Stabilité : {current.stability}/100
+<div style={{ marginBottom: '16px' }}>
+<button onClick={() => setSubTab('reformes')} style={btn(subTab === 'reformes' ? '#16a34a' : '#334155')}>Passer des Réformes
+<button onClick={() => setSubTab('missions')} style={btn(subTab === 'missions' ? '#ea580c' : '#334155')}>Missions Spéciales
+<button onClick={() => setSubTab('messages')} style={btn(subTab === 'messages' ? '#2563eb' : '#334155')}>Envoyer des Messages
+{subTab === 'reformes' && (
+
+<input placeholder="Décrivez votre réforme (ex: Baisse de la TVA, loi sur l'énergie)..." value={newReform} onChange={(e) => setNewReform(e.target.value)} style={inp} />
+<button onClick={enactReform} disabled={loading} style={btn('#16a34a')}>{loading ? 'Calcul IA...' : 'Promulguer la réforme'}
+{reforms.filter((r) => r.country === current.name).map((r, i) => (• {r.title} — <span style={{ color: '#38bdf8' }}>{lang === 'fr' ? r.reaction_fr : r.reaction_en}
+))}
+)}
+{subTab === 'missions' && (
+
+<select value={mType} onChange={(e) => setMType(e.target.value)} style={inp}>
+Expédition spatiale (Satellite, Lune, Mars...)
+Envahir un pays / Opération militaire
+Fusionner avec un pays / Union politique
+
+<textarea placeholder="Précisez la cible, le budget et les objectifs de la mission..." value={mDetails} onChange={(e) => setMDetails(e.target.value)} style={inp} rows={3} />
+<button onClick={runMission} disabled={loading} style={btn('#ea580c')}>{loading ? 'Simulation IA...' : 'Lancer la Mission Spéciale'}
+<div style={{ marginTop: '12px' }}>
+{missions.filter((m) => m.country === current.name).map((m, i) => (
+[{m.type}] {m.details}
+<span style={{ color: '#fbbf24' }}>{lang === 'fr' ? m.outcome_fr : m.outcome_en}
+))}
+
+
+)}
+{subTab === 'messages' && (
+
+
+<select value={msgTo} onChange={(e) => setMsgTo(e.target.value)} style={inp}>
+Tous les pays (Canal Mondial)
+{countries.filter((c) => c.name !== current.name).map((c, i) => {c.name})}
+
+<textarea placeholder="Votre message diplomatique aux autres joueurs..." value={msgBody} onChange={(e) => setMsgBody(e.target.value)} style={inp} rows={2} required />
+<button type="submit" style={btn('#2563eb')}>Envoyer le message
+
+<div style={{ marginTop: '12px' }}>
+{messages.map((m) => (
+{m.from} ➔ {m.to} <small style={{ color: '#94a3b8' }}>({m.date})<p style={{ margin: '6px 0 0' }}>{m.text}
+))}
+
+
+)}
+
+)}
+{tab === 'journal' && (!current ? Aucun pays actif. : (
+
+Journal de {current.name}
+<button onClick={buildNews} disabled={loading} style={btn('#9333ea')}>{loading ? 'Rédaction...' : 'Générer l’édition du mois (IA)'}
+{news && <div style={{ marginTop: '15px' }}>National{lang === 'fr' ? news.domestic_page_fr : news.domestic_page_en}Monde{lang === 'fr' ? news.world_page_fr : news.world_page_en}}
+
+))}
+{tab === 'admin' && isAdmin && (
+
+Panneau Admin
+Taux directeur mondial : {world.central_bank_rate}%
+<input type="range" min="-1" max="15" step="0.25" value={world.central_bank_rate} onChange={(e) => setWorld({ ...world, central_bank_rate: parseFloat(e.target.value) })} style={{ width: '100%' }} />
+
+Catastrophe mondiale :
+<select value={selDisId} onChange={(e) => setSelDisId(e.target.value)} style={inp}>
+{disastersList.map((d) => {lang === 'fr' ? d.fr : d.en})}
+Durée (mois) :
+<select value={selDur} onChange={(e) => setSelDur(Number(e.target.value))} style={inp}>
+1 mois3 mois6 mois12 mois
+Effets annoncés : {lang === 'fr' ? prevDis.eff_fr : prevDis.eff_en}
+<button onClick={triggerDisaster} style={btn('#ea580c')}>Appliquer & Envoyer à l’IA
+
+Demandes en attente ({pending.length})
 {pending.map((r) => (
 
-{r.country_name} ({r.regime}) — Provinces : {r.requested_provinces.join(', ')}
+{r.country_name} ({r.regime}) — PIB : {r.requested_gdp} — Provinces : {r.requested_provinces.join(', ')}
 
-<small style={{ color: '#cbd5e1' }}>{r.economy_text}
-<div style={{ marginTop: '8px' }}>
-<button onClick={() => approveCountry(r)} disabled={loading} style={btn('#16a34a')}>{loading ? 'Gemini 3.5...' : (lang === 'fr' ? 'Accepter (IA)' : 'Approve (AI)')}
-<button onClick={() => setPending(pending.filter((x) => x.id !== r.id))} style={btn('#dc2626')}>{lang === 'fr' ? 'Refuser' : 'Reject'}
-
+<button onClick={() => approveCountry(r)} disabled={loading} style={btn('#16a34a')}>{loading ? 'IA...' : 'Accepter'}
+<button onClick={() => setPending(pending.filter((x) => x.id !== r.id))} style={btn('#dc2626')}>Refuser
 
 ))}
 
