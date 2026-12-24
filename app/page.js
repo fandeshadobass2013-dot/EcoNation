@@ -84,7 +84,8 @@ export default function EcoNationApp() {
 
   const selectReformItem = (r) => {
     setSelRefId(r.id);
-    setSliderVal(r.defaultValue);
+    const savedVal = current?.reform_levels?.[r.id] ?? r.defaultValue;
+    setSliderVal(savedVal);
   };
 
   const filteredReforms = useMemo(() => {
@@ -106,11 +107,12 @@ export default function EcoNationApp() {
   }, [isEn]);
 
   const calcBudgetImpact = (ref, val) => {
-    const diff = val - ref.defaultValue;
+    const prevVal = current?.reform_levels?.[ref.id] ?? ref.defaultValue;
+    const diff = val - prevVal;
     const revDelta = Number((diff * ref.revPerUnit).toFixed(1));
     const spendDelta = Number((diff * ref.spendPerUnit).toFixed(1));
     const netDelta = Number((revDelta - spendDelta).toFixed(1));
-    return { revDelta, spendDelta, netDelta };
+    return { revDelta, spendDelta, netDelta, diff, prevVal };
   };
 
   const toggleProvince = (provName) => {
@@ -179,6 +181,10 @@ export default function EcoNationApp() {
   const enactSliderReform = async () => {
     if (!current || !activeReformObj) return;
     const impact = calcBudgetImpact(activeReformObj, sliderVal);
+    if (impact.diff === 0) {
+      alert(isEn ? 'This reform is already set to this value! Move the slider first.' : 'Cette réforme est déjà fixée à cette valeur ! Déplacez le curseur avant de valider.');
+      return;
+    }
     const labelStr = sliderVal + ' ' + (isEn ? activeReformObj.unit_en : activeReformObj.unit_fr);
     const refTitle = isEn ? activeReformObj.title_en : activeReformObj.title_fr;
     setLoading(true);
@@ -188,27 +194,35 @@ export default function EcoNationApp() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'evaluate_reform',
-          payload: { country: current, reform: activeReformObj.title_fr, sliderLabel: sliderVal + ' ' + activeReformObj.unit_fr, budgetDelta: impact.netDelta, world }
+          payload: {
+            country: current,
+            reform: activeReformObj.title_fr,
+            oldLabel: impact.prevVal + ' ' + activeReformObj.unit_fr,
+            sliderLabel: sliderVal + ' ' + activeReformObj.unit_fr,
+            budgetDelta: impact.netDelta,
+            world
+          }
         })
       });
       const imp = await res.json();
       if (imp.error) throw new Error(imp.error);
       setCountries(countries.map((c, i) => i !== activeIdx ? c : {
         ...c,
+        reform_levels: { ...(c.reform_levels || {}), [activeReformObj.id]: sliderVal },
         budget_revenue: Math.max(10, Number(((c.budget_revenue || 160) + impact.revDelta).toFixed(1))),
         budget_spending: Math.max(10, Number(((c.budget_spending || 168) + impact.spendDelta).toFixed(1))),
         gdp_growth: Number((c.gdp_growth + (imp.gdp_delta || 0)).toFixed(2)),
-        inflation: Number((c.inflation + (imp.inflation_delta || 0)).toFixed(2)),
-        unemployment: Math.max(0.5, Number((c.unemployment + (imp.unemployment_delta || 0)).toFixed(2))),
-        debt_gdp: Math.max(0, Number((c.debt_gdp + (imp.debt_delta || 0)).toFixed(2))),
-        bond_rate: Math.max(0.5, Number(((c.bond_rate || 3.5) + (imp.bond_rate_delta || 0)).toFixed(2))),
-        stability: Math.min(100, Math.max(0, Math.round(c.stability + (imp.stability_delta || 0))))
-      }));
-      setReforms([...reforms, {
-        country: current.name,
-        title: refTitle + ' (' + labelStr + ')',
-title_fr: activeReformObj.title_fr + ' (' + sliderVal + ' ' + activeReformObj.unit_fr + ')',
-title_en: activeReformObj.title_en + ' (' + sliderVal + ' ' + activeReformObj.unit_en + ')',
+inflation: Math.max(-2, Number((c.inflation + (imp.inflation_delta || 0)).toFixed(2))),
+unemployment: Math.max(0.5, Number((c.unemployment + (imp.unemployment_delta || 0)).toFixed(2))),
+debt_gdp: Math.max(0, Number((c.debt_gdp + (imp.debt_delta || 0)).toFixed(2))),
+bond_rate: Math.max(0.5, Number(((c.bond_rate || 3.5) + (imp.bond_rate_delta || 0)).toFixed(2))),
+stability: Math.min(100, Math.max(0, Math.round(c.stability + (imp.stability_delta || 0))))
+}));
+setReforms([...reforms, {
+country: current.name,
+title: refTitle + ' (' + impact.prevVal + ' ➔ ' + labelStr + ')',
+title_fr: activeReformObj.title_fr + ' (' + impact.prevVal + ' ➔ ' + sliderVal + ' ' + activeReformObj.unit_fr + ')',
+title_en: activeReformObj.title_en + ' (' + impact.prevVal + ' ➔ ' + sliderVal + ' ' + activeReformObj.unit_en + ')',
 netBudget: impact.netDelta,
 reaction_fr: imp.citizen_reaction_fr,
 reaction_en: imp.citizen_reaction_en
@@ -392,9 +406,9 @@ h('h2', null, current.name + ' (' + current.regime + ')'),
 h('p', null, isEn ? current.summary_en : current.summary_fr),
 h('div', { style: { ...box, borderColor: '#38bdf8' } },
 h('strong', null, isEn ? '💰 State Budget (real-time): ' : '💰 Budget de l’État (en temps réel) : '),
-isEn ? 'Revenue: ' : 'Recettes : ', h('strong', { style: { color: '#4ade80' } }, curRev + (isEn ? ' B ' : ' Mds ')),
-isEn ? ' | Spending: ' : ' | Dépenses : ', h('strong', { style: { color: '#fbbf24' } }, curSpend + (isEn ? ' B ' : ' Mds ')),
-isEn ? ' | Balance: ' : ' | Solde : ', h('strong', { style: { color: curBalance >= 0 ? '#4ade80' : '#f87171' } }, (curBalance >= 0 ? '+' : '') + curBalance + (isEn ? ' B  (' + (curBalance >= 0 ? 'Surplus' : 'Deficit') + ')' : ' Mds  (' + (curBalance >= 0 ? 'Excédent' : 'Déficit') + ')')),
+isEn ? 'Revenue: ' : 'Recettes : ', h('strong', { style: { color: '#4ade80' } }, curRev + (isEn ? ' B $' : ' Mds $')),
+isEn ? ' | Spending: ' : ' | Dépenses : ', h('strong', { style: { color: '#fbbf24' } }, curSpend + (isEn ? ' B $' : ' Mds $')),
+isEn ? ' | Balance: ' : ' | Solde : ', h('strong', { style: { color: curBalance >= 0 ? '#4ade80' : '#f87171' } }, (curBalance >= 0 ? '+' : '') + curBalance + (isEn ? ' B $ (' + (curBalance >= 0 ? 'Surplus' : 'Deficit') + ')' : ' Mds $ (' + (curBalance >= 0 ? 'Excédent' : 'Déficit') + ')')),
 h('div', { style: { fontSize: '12px', color: '#94a3b8', marginTop: '6px' } },
 isEn
 ? '🔒 GDP growth, inflation, unemployment, bond rates and public reaction are computed by AI and revealed every week in the Weekly Newspaper.'
@@ -411,7 +425,7 @@ h('div', { style: { ...box, borderColor: '#16a34a' } },
 h('h3', { style: { marginTop: 0, color: '#4ade80' } }, (isEn ? 'Reform Setting: ' : 'Réglage de la réforme : ') + (isEn ? activeReformObj.title_en : activeReformObj.title_fr)),
 h('div', { style: { marginBottom: '8px' } },
 isEn ? 'Slider: ' : 'Curseur : ', h('strong', { style: { fontSize: '18px', color: '#38bdf8' } }, sliderVal + ' ' + (isEn ? activeReformObj.unit_en : activeReformObj.unit_fr)),
-' (Min: ' + activeReformObj.min + ' | Max: ' + activeReformObj.max + ')'
+' (Min: ' + activeReformObj.min + ' | Max: ' + activeReformObj.max + ' | ' + (isEn ? 'Current: ' : 'Actuel : ') + previewBudget.prevVal + ')'
 ),
 h('input', {
 type: 'range',
@@ -424,13 +438,17 @@ style: { width: '100%', marginBottom: '10px' }
 }),
 h('div', { style: { fontSize: '13px', marginBottom: '10px', color: '#cbd5e1' } },
 isEn ? 'Immediate budget impact: Revenue ' : 'Impact budgétaire immédiat : Recettes ',
-h('strong', { style: { color: previewBudget.revDelta >= 0 ? '#4ade80' : '#f87171' } }, (previewBudget.revDelta >= 0 ? '+' : '') + previewBudget.revDelta + (isEn ? ' B ' : ' Mds ')),
+h('strong', { style: { color: previewBudget.revDelta >= 0 ? '#4ade80' : '#f87171' } }, (previewBudget.revDelta >= 0 ? '+' : '') + previewBudget.revDelta + (isEn ? ' B $' : ' Mds $')),
 isEn ? ' | Spending ' : ' | Dépenses ',
-h('strong', { style: { color: previewBudget.spendDelta <= 0 ? '#4ade80' : '#fbbf24' } }, (previewBudget.spendDelta >= 0 ? '+' : '') + previewBudget.spendDelta + (isEn ? ' B ' : ' Mds ')),
+h('strong', { style: { color: previewBudget.spendDelta <= 0 ? '#4ade80' : '#fbbf24' } }, (previewBudget.spendDelta >= 0 ? '+' : '') + previewBudget.spendDelta + (isEn ? ' B $' : ' Mds $')),
 isEn ? ' | Net balance: ' : ' | Solde net : ',
-h('strong', { style: { color: previewBudget.netDelta >= 0 ? '#4ade80' : '#f87171' } }, (previewBudget.netDelta >= 0 ? '+' : '') + previewBudget.netDelta + (isEn ? ' B ' : ' Mds '))
+h('strong', { style: { color: previewBudget.netDelta >= 0 ? '#4ade80' : '#f87171' } }, (previewBudget.netDelta >= 0 ? '+' : '') + previewBudget.netDelta + (isEn ? ' B $' : ' Mds $'))
 ),
-h('button', { onClick: enactSliderReform, disabled: loading, style: btn('#16a34a') }, loading ? (isEn ? 'AI computing...' : 'Calcul IA en cours...') : (isEn ? 'Enact this Reform' : 'Promulguer cette réforme'))
+h('button', {
+onClick: enactSliderReform,
+disabled: loading || previewBudget.diff === 0,
+style: btn(previewBudget.diff === 0 ? '#475569' : '#16a34a')
+}, loading ? (isEn ? 'AI computing...' : 'Calcul IA en cours...') : (previewBudget.diff === 0 ? (isEn ? 'Already active' : 'Déjà en vigueur') : (isEn ? 'Enact this Reform' : 'Promulguer cette réforme')))
 ),
 h('div', { style: { marginBottom: '8px' } },
 reformCategories.map((cat) =>
@@ -461,7 +479,7 @@ h('h4', null, isEn ? 'Reforms already enacted by your government:' : 'Réformes 
 reforms.filter((r) => r.country === current.name).map((r, i) =>
 h('div', { key: i, style: box },
 h('strong', null, isEn ? (r.title_en || r.title) : (r.title_fr || r.title)),
-' (Budget: ' + (r.netBudget >= 0 ? '+' : '') + r.netBudget + (isEn ? ' B )' : ' Mds )'),
+' (Budget: ' + (r.netBudget >= 0 ? '+' : '') + r.netBudget + (isEn ? ' B $)' : ' Mds $)'),
 h('p', { style: { margin: '4px 0 0', fontSize: '13px', color: '#cbd5e1' } }, isEn ? r.reaction_en : r.reaction_fr)
 )
 )
@@ -519,7 +537,7 @@ h('h3', { style: { marginTop: 0, color: '#38bdf8' } }, isEn ? '📊 Revealed Mac
 isEn ? 'GDP Growth: ' : 'Croissance PIB : ', h('strong', null, current.gdp_growth + '%'),
 isEn ? ' | Inflation: ' : ' | Inflation : ', h('strong', null, current.inflation + '%'),
 isEn ? ' | Unemployment: ' : ' | Chômage : ', h('strong', null, current.unemployment + '%'),
-isEn ? ' | Balance: ' : ' | Déficit : ', h('strong', { style: { color: curBalance < 0 ? '#f87171' : '#4ade80' } }, (curBalance < 0 ? Math.abs(curBalance) + (isEn ? ' B  deficit' : ' Mds  de déficit') : curBalance + (isEn ? ' B  surplus' : ' Mds  d’excédent'))),
+isEn ? ' | Balance: ' : ' | Déficit : ', h('strong', { style: { color: curBalance < 0 ? '#f87171' : '#4ade80' } }, (curBalance < 0 ? Math.abs(curBalance) + (isEn ? ' B $ deficit' : ' Mds $ de déficit') : curBalance + (isEn ? ' B $ surplus' : ' Mds $ d’excédent'))),
 isEn ? ' | Bond Rate: ' : ' | Taux d’emprunt : ', h('strong', null, (current.bond_rate || 3.5) + '%')
 ),
 h('div', { style: box },
