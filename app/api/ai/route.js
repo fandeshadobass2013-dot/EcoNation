@@ -4,22 +4,18 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 async function askGemini(ai, prompt) {
-  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
-  let lastErr;
+  const models = ['gemini-3.5-flash-lite', 'gemini-3-flash'];
+  let firstErr;
   for (const model of models) {
     try {
-      const res = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: { responseMimeType: 'application/json' }
-      });
+      const res = await ai.models.generateContent({ model, contents: prompt });
       const raw = res.text.replace(/```json|```/g, '').trim();
       return JSON.parse(raw);
     } catch (e) {
-      lastErr = e;
+      if (!firstErr) firstErr = e;
     }
   }
-  throw lastErr;
+  throw firstErr;
 }
 
 export async function POST(req) {
