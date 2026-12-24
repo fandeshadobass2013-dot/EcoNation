@@ -191,7 +191,6 @@ export default function EcoNationApp() {
   const [provSearch, setProvSearch] = useState('');
   const [selectedProvs, setSelectedProvs] = useState([]);
 
-Utilisez le code avec précaution.
 const [world, setWorld] = useState({ central_bank_rate: 3.5, disaster_id: 'none', disaster_label_fr: 'Aucune catastrophe', disaster_effects_fr: 'Aucun impact négatif.', disaster_duration: 0, world_trade_delta: 0 });
 const [selDisId, setSelDisId] = useState('none');
 const [selDur, setSelDur] = useState(3);
