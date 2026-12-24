@@ -5,7 +5,8 @@ import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200 } from '.
 const h = React.createElement;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_WEEK_MS = 7 * ONE_DAY_MS;
-const DILEMMA_INTERVAL_SEC = 600; // 10 minutes
+const DILEMMA_INTERVAL_SEC = 600;
+const COUNTRY_COLORS = ['#e11d48', '#8b5cf6', '#0284c7', '#d97706', '#db2777', '#4f46e5', '#059669', '#ea580c', '#7c3aed', '#0891b2'];
 
 const MICRO_DILEMMAS = [
   {
@@ -90,7 +91,6 @@ const MICRO_DILEMMAS = [
 
 function getGameCalendar(startMs, isEn) {
   const elapsedMs = Math.max(0, Date.now() - startMs);
-  // 1 semaine réelle = 1 mois en jeu ; 3 mois réels (12 semaines) = 1 an en jeu
   const totalGameMonths = elapsedMs / ONE_WEEK_MS;
   const year = Math.floor(totalGameMonths / 12) + 1;
   const month = Math.floor(totalGameMonths % 12) + 1;
@@ -172,7 +172,6 @@ export default function EcoNationApp() {
   const [openReqId, setOpenReqId] = useState(null);
   const [gameStartMs, setGameStartMs] = useState(() => Date.now());
 
-  // Micro-dilemme toutes les 10 minutes connectées
   const [dilemmaTimer, setDilemmaTimer] = useState(DILEMMA_INTERVAL_SEC);
   const [activeDilemma, setActiveDilemma] = useState(null);
   const [dailyNotice, setDailyNotice] = useState('');
@@ -191,6 +190,7 @@ export default function EcoNationApp() {
   const [provSearch, setProvSearch] = useState('');
   const [selectedProvs, setSelectedProvs] = useState([]);
 
+Utilisez le code avec précaution.
 const [world, setWorld] = useState({ central_bank_rate: 3.5, disaster_id: 'none', disaster_label_fr: 'Aucune catastrophe', disaster_effects_fr: 'Aucun impact négatif.', disaster_duration: 0, world_trade_delta: 0 });
 const [selDisId, setSelDisId] = useState('none');
 const [selDur, setSelDur] = useState(3);
@@ -199,8 +199,8 @@ const [countries, setCountries] = useState([]);
 const [activeIdx, setActiveIdx] = useState(0);
 const [refCat, setRefCat] = useState('ALL');
 const [refQuery, setRefQuery] = useState('');
-const [selRefId, setSelRefId] = useState('REF-001');
-const [sliderVal, setSliderVal] = useState(64);
+const [selRefId, setSelRefId] = useState(REFORMS_200[0]?.id || 'REF-001');
+const [sliderVal, setSliderVal] = useState(REFORMS_200[0]?.defaultValue ?? 64);
 const [reforms, setReforms] = useState([]);
 const [messages, setMessages] = useState([]);
 const [msgTo, setMsgTo] = useState('Canal Mondial');
@@ -211,13 +211,11 @@ const [mDetails, setMDetails] = useState('');
 const [weeklyNews, setWeeklyNews] = useState({});
 const [loading, setLoading] = useState(false);
 const [form, setForm] = useState({ country_name: '', regime: '', requested_gdp: '', official_language: '', economy_text: '', people_and_neighbors_lore: '', history_text: '' });
-// Chargement sauvegarde
 useEffect(() => {
-const s = localStorage.getItem('econation_v11') || localStorage.getItem('econation_v10');
+const s = localStorage.getItem('econation_v12') || localStorage.getItem('econation_v11') || localStorage.getItem('econation_v10');
 if (s) {
 const p = JSON.parse(s);
 if (p.gameStartMs) setGameStartMs(p.gameStartMs);
-else localStorage.setItem('econation_v11', JSON.stringify({ ...p, gameStartMs }));
 if (p.world) setWorld(p.world);
 if (p.countries) setCountries(p.countries);
 if (p.pending) setPending(p.pending);
@@ -228,10 +226,27 @@ if (p.weeklyNews) setWeeklyNews(p.weeklyNews);
 }
 }, []);
 useEffect(() => {
-localStorage.setItem('econation_v11', JSON.stringify({ gameStartMs, world, countries, pending, reforms, messages, missions, weeklyNews }));
+localStorage.setItem('econation_v12', JSON.stringify({ gameStartMs, world, countries, pending, reforms, messages, missions, weeklyNews }));
 }, [gameStartMs, world, countries, pending, reforms, messages, missions, weeklyNews]);
-const current = countries[activeIdx];
-// Chrono de 10 minutes connectées pour déclencher un micro-dilemme
+const current = countries[activeIdx] || countries[0];
+// Associe chaque province déjà conquise / attribuée à son pays propriétaire
+const ownedProvMap = useMemo(() => {
+const map = {};
+countries.forEach((c, idx) => {
+const col = c.color || COUNTRY_COLORS[idx % COUNTRY_COLORS.length];
+(c.provinces || []).forEach((pName) => {
+map[pName] = { countryName: c.name, color: col };
+});
+});
+return map;
+}, [countries]);
+// Synchronise le curseur quand le joueur change de pays actif
+useEffect(() => {
+const ref = REFORMS_200.find((r) => r.id === selRefId) || REFORMS_200[0];
+if (ref) {
+setSliderVal(current?.reform_levels?.[ref.id] ?? ref.defaultValue);
+}
+}, [activeIdx, current?.name]);
 useEffect(() => {
 if (!current || activeDilemma) return;
 const timer = setInterval(() => {
@@ -246,18 +261,15 @@ return prev - 1;
 }, 1000);
 return () => clearInterval(timer);
 }, [current?.name, activeDilemma]);
-// Actualisation quotidienne automatique des courbes et chiffres macroéconomiques
 const runDailyTick = (daysPassed = 1, isManualTest = false) => {
 if (countries.length === 0) return;
 const cal = getGameCalendar(gameStartMs, isEn);
 setCountries((prevCountries) => prevCountries.map((c) => {
 const rev = c.budget_revenue || 160;
 const spend = c.budget_spending || 168;
-const balance = Number((rev - spend).toFixed(1));
 const gdp = c.gdp_billions || 450;
 const debt = c.debt_gdp || 55;
 const rate = c.bond_rate || 3.5;
-// Évolution quotidienne douce selon la politique mondiale et l'équilibre budgétaire
 const dailyInterestCost = Number(((debt / 100) * gdp * (rate / 100) * (0.012 * daysPassed)).toFixed(2));
 const newSpend = Number((spend + dailyInterestCost).toFixed(1));
 const newBalance = Number((rev - newSpend).toFixed(1));
@@ -286,7 +298,6 @@ unemployment: newUnemp,
 deficit: newBalance,
 debt_gdp: newDebt
 };
-// Réinitialise l'affichage de l'année si on change d'année en jeu
 const sameYearHistory = baseHistory.filter((pt) => pt.year === cal.year);
 return {
 ...c,
@@ -310,7 +321,6 @@ if (!current) return;
 const lastTick = current.last_daily_tick || 0;
 const elapsedDays = Math.floor((Date.now() - lastTick) / ONE_DAY_MS);
 if (lastTick === 0) {
-// Initialisation du premier point de l'année
 const cal = getGameCalendar(gameStartMs, isEn);
 const rev = current.budget_revenue || 160;
 const spend = current.budget_spending || 168;
@@ -395,7 +405,7 @@ if (!map.has(r.category_fr)) {
 map.set(r.category_fr, { key: r.category_fr, label: isEn ? r.category_en : r.category_fr });
 }
 });
-return [{ key: 'ALL', label: isEn ? 'All (200)' : 'Toutes (200)' }, ...Array.from(map.values())];
+return [{ key: 'ALL', label: (isEn ? 'All (' : 'Toutes (') + REFORMS_200.length + ')' }, ...Array.from(map.values())];
 }, [isEn]);
 const calcBudgetImpact = (ref, val) => {
 const prevVal = current?.reform_levels?.[ref.id] ?? ref.defaultValue;
@@ -406,6 +416,12 @@ const netDelta = Number((revDelta - spendDelta).toFixed(1));
 return { revDelta, spendDelta, netDelta, diff, prevVal };
 };
 const toggleProvince = (provName) => {
+if (ownedProvMap[provName]) {
+alert(isEn
+? ('This province already belongs to ' + ownedProvMap[provName].countryName + ' and cannot be claimed!')
+: ('Cette province appartient déjà à ' + ownedProvMap[provName].countryName + ' et ne peut pas être récupérée !'));
+return;
+}
 if (selectedProvs.includes(provName)) {
 setSelectedProvs(selectedProvs.filter((p) => p !== provName));
 } else {
@@ -423,9 +439,13 @@ return { x: 0, y: 4, w: 100, h: 90 };
 }, [mapZoom]);
 const visibleMapProvs = useMemo(() => {
 const q = provSearch.trim().toLowerCase();
-const inBox = allProvinces.filter((p) => p.x >= zoomBox.x && p.x <= zoomBox.x + zoomBox.w && p.y >= zoomBox.y && p.y <= zoomBox.y + zoomBox.h && (!q || p.name.toLowerCase().includes(q) || p.name_en.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)));
+const inBox = allProvinces.filter((p) => {
+const owner = ownedProvMap[p.name]?.countryName || '';
+return p.x >= zoomBox.x && p.x <= zoomBox.x + zoomBox.w && p.y >= zoomBox.y && p.y <= zoomBox.y + zoomBox.h &&
+(!q || p.name.toLowerCase().includes(q) || p.name_en.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || owner.toLowerCase().includes(q));
+});
 return inBox.slice(0, 2500);
-}, [allProvinces, zoomBox, provSearch]);
+}, [allProvinces, zoomBox, provSearch, ownedProvMap]);
 const triggerDisaster = () => {
 const d = DISASTERS.find((x) => x.id === selDisId) || DISASTERS[0];
 const dur = d.id === 'none' ? 0 : selDur;
@@ -437,30 +457,40 @@ alert(isEn ? 'Decision saved and sent to AI.' : 'Décision enregistrée et trans
 };
 const sendCountryReq = (e) => {
 e.preventDefault();
-if (selectedProvs.length === 0) {
-alert(isEn ? 'Click on at least one province on the World Map before submitting your request!' : 'Cliquez sur au moins une province sur la carte du monde avant d’envoyer votre demande !');
+const validProvs = selectedProvs.filter((p) => !ownedProvMap[p]);
+if (validProvs.length === 0) {
+alert(isEn ? 'Click on at least one free province on the World Map before submitting your request!' : 'Cliquez sur au moins une province libre sur la carte du monde avant d’envoyer votre demande !');
 return;
 }
-const item = { id: Date.now(), ...form, requested_provinces: selectedProvs };
+const item = { id: Date.now(), ...form, requested_provinces: validProvs };
 setPending([...pending, item]);
 setForm({ country_name: '', regime: '', requested_gdp: '', official_language: '', economy_text: '', people_and_neighbors_lore: '', history_text: '' });
 setSelectedProvs([]);
 alert(isEn ? ('Request sent to Admins with your ' + item.requested_provinces.length + ' province(s)!') : ('Demande envoyée aux Admins avec vos ' + item.requested_provinces.length + ' province(s) !'));
 };
 const approveCountry = async (item) => {
+const freeProvs = (item.requested_provinces || []).filter((p) => !ownedProvMap[p]);
+if (freeProvs.length === 0) {
+alert(isEn ? 'All provinces in this request have already been claimed by another country!' : 'Toutes les provinces de cette demande ont déjà été prises par un autre pays !');
+setPending(pending.filter((r) => r.id !== item.id));
+return;
+}
 setLoading(true);
 try {
-const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'generate_country', payload: item }) });
+const payloadItem = { ...item, requested_provinces: freeProvs };
+const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'generate_country', payload: payloadItem }) });
 const data = await res.json();
 if (data.error) throw new Error(data.error);
 const cal = getGameCalendar(gameStartMs, isEn);
 const rev = data.budget_revenue || 160;
 const spend = data.budget_spending || 168;
+const countryColor = COUNTRY_COLORS[countries.length % COUNTRY_COLORS.length];
 const newCountry = {
 name: item.country_name,
 regime: item.regime,
-provinces: item.requested_provinces,
+provinces: freeProvs,
 language: item.official_language,
+color: countryColor,
 ...data,
 last_daily_tick: Date.now(),
 macro_history: [{
@@ -475,6 +505,7 @@ debt_gdp: data.debt_gdp || 55
 };
 setCountries([...countries, newCountry]);
 setPending(pending.filter((r) => r.id !== item.id));
+setSelectedProvs((prev) => prev.filter((p) => !freeProvs.includes(p)));
 setActiveIdx(countries.length);
 setTab('pays');
 } catch (err) {
@@ -668,7 +699,13 @@ h('button', { onClick: () => { if (codeInput.trim().toLowerCase() === ADMIN_CODE
 h('div', { style: { marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '4px' } },
 h('button', { onClick: () => setTab('accueil'), style: btn(tab === 'accueil' ? '#2563eb' : '#334155') }, (isEn ? 'Country Request (' : 'Demande de Pays (') + selectedProvs.length + ')'),
 h('button', { onClick: () => setTab('carte'), style: btn(tab === 'carte' ? '#0d9488' : '#334155') }, (isEn ? 'World Map (' : 'Carte du Monde (') + allProvinces.length + ')'),
-countries.length > 0 && h('button', { onClick: () => setTab('pays'), style: btn(tab === 'pays' ? '#16a34a' : '#15803d') }, (isEn ? '★ My Country (' : '★ Mon Pays (') + current?.name + ')'),
+countries.map((c, idx) =>
+h('button', {
+key: c.name + '_' + idx,
+onClick: () => { setActiveIdx(idx); setTab('pays'); },
+style: btn(tab === 'pays' && activeIdx === idx ? '#16a34a' : '#15803d')
+}, '★ ' + c.name)
+),
 countries.length > 0 && h('button', { onClick: () => setTab('graphiques'), style: btn(tab === 'graphiques' ? '#0284c7' : '#334155') }, isEn ? '📈 Charts' : '📈 Graphiques'),
 h('button', { onClick: () => setTab('journal'), style: btn(tab === 'journal' ? '#9333ea' : '#334155') }, isEn ? 'Weekly Newspaper' : 'Journal Hebdo'),
 isAdmin && h('button', { onClick: () => setTab('admin'), style: btn(tab === 'admin' ? '#dc2626' : '#7f1d1d') }, 'Admin (' + pending.length + ')')
@@ -679,7 +716,7 @@ h('h2', null, isEn ? 'Country Creation Request' : 'Demande de création de Pays'
 h('div', { style: { ...box, borderColor: '#0d9488' } },
 h('strong', null, (isEn ? 'Selected provinces on the map (' : 'Provinces sélectionnées sur la carte (') + selectedProvs.length + ') : '),
 selectedProvs.length === 0
-? h('span', { style: { color: '#fbbf24' } }, isEn ? 'None — go to the World Map tab and click on your provinces.' : 'Aucune — allez dans l’onglet Carte du Monde et cliquez sur vos provinces.')
+? h('span', { style: { color: '#fbbf24' } }, isEn ? 'None — go to the World Map tab and click on free provinces.' : 'Aucune — allez dans l’onglet Carte du Monde et cliquez sur des provinces libres.')
 : h('span', { style: { color: '#4ade80' } }, selectedProvs.join(', ')),
 h('div', { style: { marginTop: '8px' } },
 h('button', { type: 'button', onClick: () => setTab('carte'), style: btn('#0d9488') }, isEn ? 'Open Map to choose provinces' : 'Ouvrir la Carte pour choisir mes provinces'),
@@ -699,16 +736,26 @@ tab === 'carte' && h('div', null,
 h('h2', null, (isEn ? 'Geopolitical Map (' : 'Carte Géopolitique (') + allProvinces.length + (isEn ? ' Provinces & Seas)' : ' Provinces & Mers)')),
 h('div', { style: box },
 isEn
-? 'Click a continent to zoom in, then click directly on provinces to add them to your country request. '
-: 'Cliquez sur un continent pour zoomer, puis cliquez directement sur les provinces pour les ajouter à votre demande de pays. ',
+? 'Click a continent to zoom in, then click free provinces to add them to your country request. Claimed provinces display their owner country and are locked. '
+: 'Cliquez sur un continent pour zoomer, puis cliquez sur des provinces libres pour les ajouter à votre demande. Les provinces déjà occupées affichent leur pays et sont verrouillées. ',
 h('strong', { style: { color: '#4ade80' } }, (isEn ? 'Current selection: ' : 'Sélection actuelle : ') + selectedProvs.length + ' province(s)')
+),
+countries.length > 0 && h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' } },
+countries.map((c, idx) => {
+const col = c.color || COUNTRY_COLORS[idx % COUNTRY_COLORS.length];
+return h('span', { key: c.name + 'leg' + idx, style: { background: '#0f172a', border: '1px solid #334155', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' } },
+h('span', { style: { width: '12px', height: '12px', borderRadius: '3px', background: col, display: 'inline-block' } }),
+h('strong', null, c.name),
+' (' + (c.provinces?.length || 0) + ' prov.)'
+);
+})
 ),
 h('div', { style: { marginBottom: '10px' } },
 ['WORLD', 'Europa', 'Ameria Nord', 'Ameria Sud', 'Afriqua', 'Asiana', 'Oceania'].map((z) =>
 h('button', { key: z, onClick: () => setMapZoom(z), style: btn(mapZoom === z ? '#0284c7' : '#334155') }, continentZoomLabels[z])
 )
 ),
-h('input', { placeholder: isEn ? 'Filter province by name or code (e.g. EU-0120)...' : 'Filtrer une province par nom ou code (ex: EU-0120)...', value: provSearch, onChange: (e) => setProvSearch(e.target.value), style: inp }),
+h('input', { placeholder: isEn ? 'Filter province by name, code or country (e.g. EU-0120)...' : 'Filtrer une province par nom, code ou pays (ex: EU-0120)...', value: provSearch, onChange: (e) => setProvSearch(e.target.value), style: inp }),
 h('svg', {
 viewBox: zoomBox.x + ' ' + zoomBox.y + ' ' + zoomBox.w + ' ' + zoomBox.h,
 style: { width: '100%', height: '420px', background: '#0c4a6e', borderRadius: '8px', border: '2px solid #38bdf8', display: 'block', marginBottom: '12px' }
@@ -727,20 +774,25 @@ opacity: 0.55
 })
 ),
 visibleMapProvs.map((p) => {
-const isSel = selectedProvs.includes(p.name);
+const ownerInfo = ownedProvMap[p.name];
+const isSel = !ownerInfo && selectedProvs.includes(p.name);
 const dispName = isEn ? p.name_en : p.name;
+const fillCol = ownerInfo ? ownerInfo.color : (isSel ? '#f43f5e' : p.color);
+const titleTxt = ownerInfo
+? (dispName + ' (' + p.id + ') — ' + (isEn ? 'Owned by ' : 'Appartient à ') + ownerInfo.countryName + (isEn ? ' (Locked)' : ' (Verrouillé)'))
+: (dispName + ' (' + p.id + ') — ' + (isEn ? 'Click to select' : 'Cliquer pour sélectionner'));
 return h('rect', {
 key: p.id,
 x: p.x,
 y: p.y,
 width: p.w,
 height: p.h,
-fill: isSel ? '#f43f5e' : p.color,
-stroke: isSel ? '#ffffff' : '#0f172a',
-strokeWidth: isSel ? '0.16' : '0.07',
-style: { cursor: 'pointer' },
+fill: fillCol,
+stroke: ownerInfo ? '#ffffff' : (isSel ? '#ffffff' : '#0f172a'),
+strokeWidth: ownerInfo ? '0.12' : (isSel ? '0.16' : '0.07'),
+style: { cursor: ownerInfo ? 'not-allowed' : 'pointer' },
 onClick: () => toggleProvince(p.name)
-}, h('title', null, dispName + ' (' + p.id + ') — ' + (isEn ? 'Click to select' : 'Cliquer pour sélectionner')));
+}, h('title', null, titleTxt));
 })
 ),
 selectedProvs.length > 0 && h('div', { style: { ...box, borderColor: '#f43f5e' } },
@@ -753,7 +805,10 @@ h('button', { onClick: () => setTab('accueil'), style: btn('#16a34a') }, isEn ? 
 ),
 tab === 'pays' && current && h('div', null,
 h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' } },
-h('h2', { style: { margin: 0 } }, current.name + ' (' + current.regime + ')'),
+h('h2', { style: { margin: 0, display: 'flex', alignItems: 'center', gap: '8px' } },
+h('span', { style: { width: '14px', height: '14px', borderRadius: '4px', background: current.color || COUNTRY_COLORS[activeIdx % COUNTRY_COLORS.length], display: 'inline-block' } }),
+current.name + ' (' + current.regime + ') • ' + (current.provinces?.length || 0) + ' prov.'
+),
 h('div', { style: { fontSize: '12px', color: '#fbbf24', background: '#0f172a', padding: '6px 10px', borderRadius: '6px', border: '1px solid #334155' } },
 (isEn ? '⏱ Next flash dilemma: ' : '⏱ Prochain dilemme express : ') + minsLeft + ':' + secsLeft,
 h('button', {
@@ -765,9 +820,9 @@ style: { marginLeft: '8px', background: '#d97706', color: '#fff', border: 'none'
 h('p', null, isEn ? current.summary_en : current.summary_fr),
 h('div', { style: { ...box, borderColor: '#38bdf8' } },
 h('strong', null, isEn ? '💰 State Budget (real-time): ' : '💰 Budget de l’État (en temps réel) : '),
-isEn ? 'Revenue: ' : 'Recettes : ', h('strong', { style: { color: '#4ade80' } }, curRev + (isEn ? ' B ' : ' Mds ')),
-isEn ? ' | Spending: ' : ' | Dépenses : ', h('strong', { style: { color: '#fbbf24' } }, curSpend + (isEn ? ' B ' : ' Mds ')),
-isEn ? ' | Balance: ' : ' | Solde : ', h('strong', { style: { color: curBalance >= 0 ? '#4ade80' : '#f87171' } }, (curBalance >= 0 ? '+' : '') + curBalance + (isEn ? ' B  (' + (curBalance >= 0 ? 'Surplus' : 'Deficit') + ')' : ' Mds  (' + (curBalance >= 0 ? 'Excédent' : 'Déficit') + ')')),
+isEn ? 'Revenue: ' : 'Recettes : ', h('strong', { style: { color: '#4ade80' } }, curRev + (isEn ? ' B $' : ' Mds $')),
+isEn ? ' | Spending: ' : ' | Dépenses : ', h('strong', { style: { color: '#fbbf24' } }, curSpend + (isEn ? ' B $' : ' Mds $')),
+isEn ? ' | Balance: ' : ' | Solde : ', h('strong', { style: { color: curBalance >= 0 ? '#4ade80' : '#f87171' } }, (curBalance >= 0 ? '+' : '') + curBalance + (isEn ? ' B $ (' + (curBalance >= 0 ? 'Surplus' : 'Deficit') + ')' : ' Mds $ (' + (curBalance >= 0 ? 'Excédent' : 'Déficit') + ')')),
 h('div', { style: { fontSize: '12px', color: '#94a3b8', marginTop: '6px' } },
 isEn
 ? '🔒 Detailed macro figures are updated daily in the Charts tab and analyzed every week in the Newspaper.'
@@ -775,7 +830,8 @@ isEn
 )
 ),
 h('div', { style: { marginBottom: '12px' } },
-h('button', { onClick: () => setSubTab('reformes'), style: btn(subTab === 'reformes' ? '#16a34a' : '#334155') }, isEn ? '200 Reforms & Sliders' : '200 Réformes & Curseurs'),
+h('button', { onClick: () => setSubTab('reformes'), style: btn(sub
+Tab === 'reformes' ? '#16a34a' : '#334155') }, (isEn ? 'Reforms & Sliders (' : 'Réformes & Curseurs (') + REFORMS_200.length + ')'),
 h('button', { onClick: () => setSubTab('missions'), style: btn(subTab === 'missions' ? '#ea580c' : '#334155') }, isEn ? 'Special Missions' : 'Missions Spéciales'),
 h('button', { onClick: () => setSubTab('messages'), style: btn(subTab === 'messages' ? '#2563eb' : '#334155') }, isEn ? 'Diplomacy' : 'Diplomatie')
 ),
@@ -814,7 +870,7 @@ reformCategories.map((cat) =>
 h('button', { key: cat.key, onClick: () => setRefCat(cat.key), style: btn(refCat === cat.key ? '#0284c7' : '#334155') }, cat.label)
 )
 ),
-h('input', { placeholder: isEn ? 'Search among 200 reforms (e.g. retirement, defense, tech, nuclear)...' : 'Rechercher parmi les 200 réformes (ex: retraite, capitalisation, défense, tech, nucléaire)...', value: refQuery, onChange: (e) => setRefQuery(e.target.value), style: inp }),
+h('input', { placeholder: isEn ? 'Search among unique reforms (e.g. retirement, defense, tech, nuclear)...' : 'Rechercher parmi les réformes uniques (ex: retraite, cotisations, défense, tech, nucléaire)...', value: refQuery, onChange: (e) => setRefQuery(e.target.value), style: inp }),
 h('div', { style: { maxHeight: '220px', overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '6px', marginBottom: '14px' } },
 filteredReforms.map((r) =>
 h('div', {
