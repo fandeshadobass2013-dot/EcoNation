@@ -20,9 +20,8 @@ async function askGemini(ai, prompt) {
 
 export async function POST(req) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return NextResponse.json({ error: 'Clé API Gemini manquante / Missing Gemini API Key.' }, { status: 500 });
-
+     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+    if (!apiKey) return NextResponse.json({ error: 'Clé API Gemini manquante sur ce projet Vercel (' + (process.env.VERCEL_URL || 'inconnu') + ').' }, { status: 500 });
     const ai = new GoogleGenAI({ apiKey });
     const { action, payload } = await req.json();
 
