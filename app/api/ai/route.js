@@ -21,7 +21,7 @@ async function askGemini(ai, prompt) {
 export async function POST(req) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return NextResponse.json({ error: 'Clé API Gemini manquante.' }, { status: 500 });
+    if (!apiKey) return NextResponse.json({ error: 'Clé API Gemini manquante / Missing Gemini API Key.' }, { status: 500 });
 
     const ai = new GoogleGenAI({ apiKey });
     const { action, payload } = await req.json();
