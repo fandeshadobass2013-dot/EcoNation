@@ -9,21 +9,21 @@ export const DISASTERS = [
 ];
 
 export const SEAS = [
-  { name: 'Océan Atlantia', x: 35, y: 42 },
-  { name: 'Océan Pacifia Nord', x: 6, y: 30 },
-  { name: 'Océan Pacifia Sud', x: 92, y: 55 },
-  { name: 'Mer Méditerrania', x: 51, y: 39 },
-  { name: 'Océan Australis', x: 52, y: 89 },
-  { name: 'Mer Boréale', x: 50, y: 8 },
+  { name_fr: 'Océan Atlantia', name_en: 'Atlantia Ocean', x: 34, y: 44 },
+  { name_fr: 'Océan Pacifia Nord', name_en: 'North Pacifia Ocean', x: 1, y: 26 },
+  { name_fr: 'Océan Pacifia Sud', name_en: 'South Pacifia Ocean', x: 91, y: 54 },
+  { name_fr: 'Mer Méditerrania', name_en: 'Mediterrania Sea', x: 48, y: 39 },
+  { name_fr: 'Océan Australis', name_en: 'Australis Ocean', x: 48, y: 91 },
+  { name_fr: 'Mer Boréale', name_en: 'Boreal Sea', x: 46, y: 7 },
 ];
 
 export const CONTINENTS = [
-  { id: 'Ameria Nord', prefix: 'AN', color: '#16a34a', poly: [[6,14],[26,12],[32,22],[28,36],[20,44],[14,42],[11,28]] },
-  { id: 'Ameria Sud', prefix: 'AS', color: '#15803d', poly: [[22,50],[33,52],[37,65],[31,82],[25,85],[22,68]] },
-  { id: 'Europa', prefix: 'EU', color: '#22c55e', poly: [[43,14],[58,13],[60,28],[55,36],[43,36],[41,25]] },
-  { id: 'Afriqua', prefix: 'AF', color: '#ca8a04', poly: [[42,41],[57,41],[63,56],[56,77],[48,77],[42,58]] },
-  { id: 'Asiana', prefix: 'AZ', color: '#059669', poly: [[61,14],[90,15],[93,36],[84,52],[67,50],[61,34]] },
-  { id: 'Oceania', prefix: 'OC', color: '#0d9488', poly: [[76,61],[92,61],[94,78],[81,82],[74,72]] },
+  { id: 'Ameria Nord', name_fr: 'Ameria Nord', name_en: 'North Ameria', prefix: 'AN', color: '#16a34a', poly: [[3,10],[31,9],[36,22],[32,39],[21,47],[11,45],[6,28]] },
+  { id: 'Ameria Sud', name_fr: 'Ameria Sud', name_en: 'South Ameria', prefix: 'AS', color: '#15803d', poly: [[17,49],[35,51],[40,66],[33,86],[22,88],[17,69]] },
+  { id: 'Europa', name_fr: 'Europa', name_en: 'Europa', prefix: 'EU', color: '#22c55e', poly: [[39,10],[60,9],[62,29],[56,38],[40,38],[38,24]] },
+  { id: 'Afriqua', name_fr: 'Afriqua', name_en: 'Afriqua', prefix: 'AF', color: '#ca8a04', poly: [[38,40],[59,40],[66,57],[58,82],[45,82],[38,59]] },
+  { id: 'Asiana', name_fr: 'Asiana', name_en: 'Asiana', prefix: 'AZ', color: '#059669', poly: [[61,10],[96,11],[98,38],[88,55],[66,53],[60,34]] },
+  { id: 'Oceania', name_fr: 'Oceania', name_en: 'Oceania', prefix: 'OC', color: '#0d9488', poly: [[71,58],[96,58],[98,81],[80,86],[69,73]] },
 ];
 
 function pointInPoly(x, y, poly) {
@@ -39,15 +39,15 @@ function pointInPoly(x, y, poly) {
 
 export function generateWorldMap24k() {
   const provinces = [];
-  const stepX = 0.45;
-  const stepY = 0.45;
+  const stepX = 1.15;
+  const stepY = 1.15;
   const counters = {};
   CONTINENTS.forEach((c) => { counters[c.id] = 0; });
 
-  for (let gx = 4; gx <= 96; gx += stepX) {
-    for (let gy = 10; gy <= 88; gy += stepY) {
-      const waveX = Math.sin(gy * 0.35) * 1.4;
-      const waveY = Math.cos(gx * 0.35) * 1.2;
+  for (let gx = 2; gx <= 98; gx += stepX) {
+    for (let gy = 8; gy <= 89; gy += stepY) {
+      const waveX = Math.sin(gy * 0.35) * 1.1;
+      const waveY = Math.cos(gx * 0.35) * 1.0;
       const tx = gx + waveX;
       const ty = gy + waveY;
 
@@ -59,6 +59,7 @@ export function generateWorldMap24k() {
           provinces.push({
             id: cont.prefix + '-' + String(num).padStart(4, '0'),
             name: cont.id + ' #' + num,
+            name_en: cont.name_en + ' #' + num,
             continent: cont.id,
             x: Number(gx.toFixed(2)),
             y: Number(gy.toFixed(2)),
@@ -75,60 +76,73 @@ export function generateWorldMap24k() {
 }
 
 const REFORM_TEMPLATES = [
-  { cat: 'Retraites & Social', title: 'Décalage de l’âge légal de départ à la retraite', unit: 'ans', min: 60, max: 70, step: 1, def: 64, revPerUnit: 6.5, spendPerUnit: -4.0 },
-  { cat: 'Retraites & Social', title: 'Part de retraite par capitalisation obligatoire', unit: '%', min: 0, max: 50, step: 5, def: 10, revPerUnit: 0.4, spendPerUnit: -0.7 },
-  { cat: 'Retraites & Social', title: 'Revalorisation des petites pensions minimales', unit: '%', min: 0, max: 20, step: 2, def: 4, revPerUnit: 0, spendPerUnit: 2.2 },
-  { cat: 'Retraites & Social', title: 'Durée d’indemnisation de l’assurance chômage', unit: 'mois', min: 6, max: 36, step: 2, def: 18, revPerUnit: 0, spendPerUnit: 1.4 },
-  { cat: 'Retraites & Social', title: 'Revenu universel d’activité citoyen', unit: '$/mois', min: 0, max: 1200, step: 100, def: 0, revPerUnit: 0.01, spendPerUnit: 0.08 },
-  { cat: 'Retraites & Social', title: 'Allocations familiales dès le premier enfant', unit: '$/mois', min: 0, max: 400, step: 25, def: 100, revPerUnit: 0, spendPerUnit: 0.06 },
-  { cat: 'Retraites & Social', title: 'Semaine légale de travail', unit: 'heures', min: 30, max: 48, step: 1, def: 35, revPerUnit: 2.8, spendPerUnit: -0.5 },
-  { cat: 'Retraites & Social', title: 'Plafond des loyers en zone tendue', unit: '%', min: 0, max: 30, step: 5, def: 0, revPerUnit: -0.2, spendPerUnit: 0.3 },
-  { cat: 'Économie & Tech', title: 'Plan d’investissement dans les nouvelles technologies & IA', unit: 'Mds $', min: 0, max: 80, step: 5, def: 15, revPerUnit: 0.35, spendPerUnit: 1.0 },
-  { cat: 'Économie & Tech', title: 'Subventions aux usines de semi-conducteurs', unit: 'Mds $', min: 0, max: 60, step: 5, def: 10, revPerUnit: 0.3, spendPerUnit: 1.0 },
-  { cat: 'Économie & Tech', title: 'Crédit d’impôt recherche (CIR) entreprises', unit: '%', min: 0, max: 40, step: 5, def: 15, revPerUnit: -0.7, spendPerUnit: 0 },
-  { cat: 'Économie & Tech', title: 'Fonds souverain pour les start-ups industrielles', unit: 'Mds $', min: 0, max: 50, step: 5, def: 5, revPerUnit: 0.25, spendPerUnit: 1.0 },
-  { cat: 'Économie & Tech', title: 'Plan national robotique & automatisation', unit: 'Mds $', min: 0, max: 45, step: 5, def: 5, revPerUnit: 0.3, spendPerUnit: 1.0 },
-  { cat: 'Économie & Tech', title: 'Réseau national fibre optique & 6G', unit: 'Mds $', min: 0, max: 40, step: 4, def: 8, revPerUnit: 0.2, spendPerUnit: 1.0 },
-  { cat: 'Économie & Tech', title: 'Déréglementation des créations d’entreprises', unit: 'niveau', min: 1, max: 10, step: 1, def: 5, revPerUnit: 2.1, spendPerUnit: 0 },
-  { cat: 'Économie & Tech', title: 'Privatisation partielle d’entreprises publiques', unit: '%', min: 0, max: 50, step: 5, def: 0, revPerUnit: 1.2, spendPerUnit: -0.4 },
-  { cat: 'Défense & Espace', title: 'Budget annuel de la Défense nationale', unit: '% PIB', min: 1, max: 8, step: 0.5, def: 2, revPerUnit: 0, spendPerUnit: 14.0 },
-  { cat: 'Défense & Espace', title: 'Effectifs de l’armée professionnelle', unit: 'k soldats', min: 50, max: 800, step: 25, def: 200, revPerUnit: 0, spendPerUnit: 0.09 },
-  { cat: 'Défense & Espace', title: 'Programme de dissuasion & missiles hypersoniques', unit: 'Mds $', min: 0, max: 60, step: 5, def: 10, revPerUnit: 0, spendPerUnit: 1.0 },
-  { cat: 'Défense & Espace', title: 'Agence spatiale & lanceurs orbitaux', unit: 'Mds $', min: 0, max: 40, step: 2, def: 4, revPerUnit: 0.2, spendPerUnit: 1.0 },
-  { cat: 'Défense & Espace', title: 'Cyberdéfense & renseignement stratégique', unit: 'Mds $', min: 0, max: 30, step: 2, def: 4, revPerUnit: 0, spendPerUnit: 1.0 },
-  { cat: 'Défense & Espace', title: 'Service national universel obligatoire', unit: 'mois', min: 0, max: 18, step: 2, def: 0, revPerUnit: 0, spendPerUnit: 1.8 },
-  { cat: 'Fiscalité & Budget', title: 'Taux normal de TVA sur la consommation', unit: '%', min: 5, max: 30, step: 1, def: 20, revPerUnit: 4.5, spendPerUnit: 0 },
-  { cat: 'Fiscalité & Budget', title: 'Impôt sur les sociétés (IS)', unit: '%', min: 10, max: 40, step: 2, def: 25, revPerUnit: 2.6, spendPerUnit: 0 },
-  { cat: 'Fiscalité & Budget', title: 'Tranche supérieure de l’impôt sur le revenu', unit: '%', min: 20, max: 65, step: 3, def: 45, revPerUnit: 1.5, spendPerUnit: 0 },
-  { cat: 'Fiscalité & Budget', title: 'Taxe sur les transactions financières', unit: '%', min: 0, max: 2, step: 0.2, def: 0.2, revPerUnit: 9.0, spendPerUnit: 0 },
-  { cat: 'Fiscalité & Budget', title: 'Droits de douane protectionnistes', unit: '%', min: 0, max: 35, step: 5, def: 5, revPerUnit: 1.4, spendPerUnit: 0 },
-  { cat: 'Fiscalité & Budget', title: 'Impôt sur la fortune immobilière et financière', unit: '%', min: 0, max: 5, step: 0.5, def: 1, revPerUnit: 4.0, spendPerUnit: 0 },
-  { cat: 'Fiscalité & Budget', title: 'Réduction des effectifs de la fonction publique', unit: '%', min: 0, max: 20, step: 2, def: 0, revPerUnit: 0, spendPerUnit: -3.2 },
-  { cat: 'Énergie & Écologie', title: 'Construction de réacteurs nucléaires EPR', unit: 'réacteurs', min: 0, max: 20, step: 1, def: 2, revPerUnit: 0.5, spendPerUnit: 3.5 },
-  { cat: 'Énergie & Écologie', title: 'Subventions parcs éoliens et solaires', unit: 'Mds $', min: 0, max: 50, step: 5, def: 10, revPerUnit: 0.1, spendPerUnit: 1.0 },
-  { cat: 'Énergie & Écologie', title: 'Taxe carbone aux frontières et sur l’industrie', unit: '$/tonne', min: 0, max: 200, step: 10, def: 40, revPerUnit: 0.22, spendPerUnit: 0 },
-  { cat: 'Énergie & Écologie', title: 'Prime à la rénovation thermique des logements', unit: 'Mds $', min: 0, max: 35, step: 5, def: 5, revPerUnit: 0.1, spendPerUnit: 1.0 },
-  { cat: 'Santé & Éducation', title: 'Budget annuel de l’hôpital public', unit: 'Mds $', min: 20, max: 200, step: 10, def: 80, revPerUnit: 0, spendPerUnit: 1.0 },
-  { cat: 'Santé & Éducation', title: 'Budget de l’Éducation nationale & Universités', unit: 'Mds $', min: 20, max: 180, step: 10, def: 75, revPerUnit: 0.15, spendPerUnit: 1.0 },
-{ cat: 'Santé & Éducation', title: 'Salaire des enseignants et chercheurs', unit: '% hausse', min: 0, max: 30, step: 3, def: 3, revPerUnit: 0, spendPerUnit: 1.5 },
-{ cat: 'Santé & Éducation', title: 'Bourses étudiantes au mérite et critères sociaux', unit: 'Mds $', min: 0, max: 25, step: 2, def: 6, revPerUnit: 0, spendPerUnit: 1.0 },
-{ cat: 'Justice & Sécurité', title: 'Effectifs de police et de gendarmerie', unit: 'k agents', min: 50, max: 400, step: 25, def: 150, revPerUnit: 0, spendPerUnit: 0.08 },
-{ cat: 'Justice & Sécurité', title: 'Construction de nouvelles places de prison', unit: 'k places', min: 0, max: 80, step: 5, def: 10, revPerUnit: 0, spendPerUnit: 0.25 },
-{ cat: 'Transports & Infrastructures', title: 'Plan lignes ferroviaires à grande vitesse (TGV)', unit: 'Mds $', min: 0, max: 60, step: 5, def: 10, revPerUnit: 0.2, spendPerUnit: 1.0 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Décalage de l’âge légal de départ à la retraite', title_en: 'Raise statutory retirement age', unit_fr: 'ans', unit_en: 'yrs', min: 60, max: 70, step: 1, def: 64, revPerUnit: 6.5, spendPerUnit: -4.0 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Part de retraite par capitalisation obligatoire', title_en: 'Mandatory funded pension share', unit_fr: '%', unit_en: '%', min: 0, max: 50, step: 5, def: 10, revPerUnit: 0.4, spendPerUnit: -0.7 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Revalorisation des petites pensions minimales', title_en: 'Minimum pension increase', unit_fr: '%', unit_en: '%', min: 0, max: 20, step: 2, def: 4, revPerUnit: 0, spendPerUnit: 2.2 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Durée d’indemnisation de l’assurance chômage', title_en: 'Unemployment benefit duration', unit_fr: 'mois', unit_en: 'mos', min: 6, max: 36, step: 2, def: 18, revPerUnit: 0, spendPerUnit: 1.4 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Revenu universel d’activité citoyen', title_en: 'Citizen universal basic income', unit_fr: '$/mois', unit_en: '$/mo', min: 0, max: 1200, step: 100, def: 0, revPerUnit: 0.01, spendPerUnit: 0.08 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Allocations familiales dès le premier enfant', title_en: 'Child allowance from first child', unit_fr: '$/mois', unit_en: '$/mo', min: 0, max: 400, step: 25, def: 100, revPerUnit: 0, spendPerUnit: 0.06 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Semaine légale de travail', title_en: 'Legal workweek', unit_fr: 'heures', unit_en: 'hours', min: 30, max: 48, step: 1, def: 35, revPerUnit: 2.8, spendPerUnit: -0.5 },
+  { cat_fr: 'Retraites & Social', cat_en: 'Pensions & Social', title_fr: 'Plafond des loyers en zone tendue', title_en: 'Rent cap in high-demand areas', unit_fr: '%', unit_en: '%', min: 0, max: 30, step: 5, def: 0, revPerUnit: -0.2, spendPerUnit: 0.3 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Plan d’investissement dans les nouvelles technologies & IA', title_en: 'New technologies & AI investment plan', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 80, step: 5, def: 15, revPerUnit: 0.35, spendPerUnit: 1.0 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Subventions aux usines de semi-conducteurs', title_en: 'Semiconductor fab subsidies', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 60, step: 5, def: 10, revPerUnit: 0.3, spendPerUnit: 1.0 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Crédit d’impôt recherche (CIR) entreprises', title_en: 'Corporate R&D tax credit', unit_fr: '%', unit_en: '%', min: 0, max: 40, step: 5, def: 15, revPerUnit: -0.7, spendPerUnit: 0 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Fonds souverain pour les start-ups industrielles', title_en: 'Sovereign fund for industrial startups', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 50, step: 5, def: 5, revPerUnit: 0.25, spendPerUnit: 1.0 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Plan national robotique & automatisation', title_en: 'National robotics & automation plan', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 45, step: 5, def: 5, revPerUnit: 0.3, spendPerUnit: 1.0 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Réseau national fibre optique & 6G', title_en: 'National fiber optic & 6G network', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 40, step: 4, def: 8, revPerUnit: 0.2, spendPerUnit: 1.0 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Déréglementation des créations d’entreprises', title_en: 'Business creation deregulation', unit_fr: 'niveau', unit_en: 'level', min: 1, max: 10, step: 1, def: 5, revPerUnit: 2.1, spendPerUnit: 0 },
+  { cat_fr: 'Économie & Tech', cat_en: 'Economy & Tech', title_fr: 'Privatisation partielle d’entreprises publiques', title_en: 'Partial privatization of state-owned enterprises', unit_fr: '%', unit_en: '%', min: 0, max: 50, step: 5, def: 0, revPerUnit: 1.2, spendPerUnit: -0.4 },
+  { cat_fr: 'Défense & Espace', cat_en: 'Defense & Space', title_fr: 'Budget annuel de la Défense nationale', title_en: 'Annual National Defense budget', unit_fr: '% PIB', unit_en: '% GDP', min: 1, max: 8, step: 0.5, def: 2, revPerUnit: 0, spendPerUnit: 14.0 },
+  { cat_fr: 'Défense & Espace', cat_en: 'Defense & Space', title_fr: 'Effectifs de l’armée professionnelle', title_en: 'Professional army personnel', unit_fr: 'k soldats', unit_en: 'k troops', min: 50, max: 800, step: 25, def: 200, revPerUnit: 0, spendPerUnit: 0.09 },
+  { cat_fr: 'Défense & Espace', cat_en: 'Defense & Space', title_fr: 'Programme de dissuasion & missiles hypersoniques', title_en: 'Deterrence & hypersonic missiles program', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 60, step: 5, def: 10, revPerUnit: 0, spendPerUnit: 1.0 },
+  { cat_fr: 'Défense & Espace', cat_en: 'Defense & Space', title_fr: 'Agence spatiale & lanceurs orbitaux', title_en: 'Space agency & orbital launchers', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 40, step: 2, def: 4, revPerUnit: 0.2, spendPerUnit: 1.0 },
+{ cat_fr: 'Défense & Espace', cat_en: 'Defense & Space', title_fr: 'Cyberdéfense & renseignement stratégique', title_en: 'Cyberdefense & strategic intelligence', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 30, step: 2, def: 4, revPerUnit: 0, spendPerUnit: 1.0 },
+{ cat_fr: 'Défense & Espace', cat_en: 'Defense & Space', title_fr: 'Service national universel obligatoire', title_en: 'Mandatory universal national service', unit_fr: 'mois', unit_en: 'mos', min: 0, max: 18, step: 2, def: 0, revPerUnit: 0, spendPerUnit: 1.8 },
+{ cat_fr: 'Fiscalité & Budget', cat_en: 'Taxation & Budget', title_fr: 'Taux normal de TVA sur la consommation', title_en: 'Standard VAT consumption tax rate', unit_fr: '%', unit_en: '%', min: 5, max: 30, step: 1, def: 20, revPerUnit: 4.5, spendPerUnit: 0 },
+{ cat_fr: 'Fiscalité & Budget', cat_en: 'Taxation & Budget', title_fr: 'Impôt sur les sociétés (IS)', title_en: 'Corporate income tax rate', unit_fr: '%', unit_en: '%', min: 10, max: 40, step: 2, def: 25, revPerUnit: 2.6, spendPerUnit: 0 },
+{ cat_fr: 'Fiscalité & Budget', cat_en: 'Taxation & Budget', title_fr: 'Tranche supérieure de l’impôt sur le revenu', title_en: 'Top personal income tax bracket', unit_fr: '%', unit_en: '%', min: 20, max: 65, step: 3, def: 45, revPerUnit: 1.5, spendPerUnit: 0 },
+{ cat_fr: 'Fiscalité & Budget', cat_en: 'Taxation & Budget', title_fr: 'Taxe sur les transactions financières', title_en: 'Financial transaction tax', unit_fr: '%', unit_en: '%', min: 0, max: 2, step: 0.2, def: 0.2, revPerUnit: 9.0, spendPerUnit: 0 },
+{ cat_fr: 'Fiscalité & Budget', cat_en: 'Taxation & Budget', title_fr: 'Droits de douane protectionnistes', title_en: 'Protectionist import tariffs', unit_fr: '%', unit_en: '%', min: 0, max: 35, step: 5, def: 5, revPerUnit: 1.4, spendPerUnit: 0 },
+{ cat_fr: 'Fiscalité & Budget', cat_en: 'Taxation & Budget', title_fr: 'Impôt sur la fortune immobilière et financière', title_en: 'Real estate and financial wealth tax', unit_fr: '%', unit_en: '%', min: 0, max: 5, step: 0.5, def: 1, revPerUnit: 4.0, spendPerUnit: 0 },
+{ cat_fr: 'Fiscalité & Budget', cat_en: 'Taxation & Budget', title_fr: 'Réduction des effectifs de la fonction publique', title_en: 'Civil service workforce reduction', unit_fr: '%', unit_en: '%', min: 0, max: 20, step: 2, def: 0, revPerUnit: 0, spendPerUnit: -3.2 },
+{ cat_fr: 'Énergie & Écologie', cat_en: 'Energy & Ecology', title_fr: 'Construction de réacteurs nucléaires EPR', title_en: 'Construction of EPR nuclear reactors', unit_fr: 'réacteurs', unit_en: 'reactors', min: 0, max: 20, step: 1, def: 2, revPerUnit: 0.5, spendPerUnit: 3.5 },
+{ cat_fr: 'Énergie & Écologie', cat_en: 'Energy & Ecology', title_fr: 'Subventions parcs éoliens et solaires', title_en: 'Wind and solar farm subsidies', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 50, step: 5, def: 10, revPerUnit: 0.1, spendPerUnit: 1.0 },
+{ cat_fr: 'Énergie & Écologie', cat_en: 'Energy & Ecology', title_fr: 'Taxe carbone aux frontières et sur l’industrie', title_en: 'Border and industrial carbon tax', unit_fr: '$/tonne', unit_en: '$/ton', min: 0, max: 200, step: 10, def: 40, revPerUnit: 0.22, spendPerUnit: 0 },
+{ cat_fr: 'Énergie & Écologie', cat_en: 'Energy & Ecology', title_fr: 'Prime à la rénovation thermique des logements', title_en: 'Home thermal renovation grants', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 35, step: 5, def: 5, revPerUnit: 0.1, spendPerUnit: 1.0 },
+{ cat_fr: 'Santé & Éducation', cat_en: 'Health & Education', title_fr: 'Budget annuel de l’hôpital public', title_en: 'Annual public hospital budget', unit_fr: 'Mds $', unit_en: 'B $', min: 20, max: 200, step: 10, def: 80, revPerUnit: 0, spendPerUnit: 1.0 },
+{ cat_fr: 'Santé & Éducation', cat_en: 'Health & Education', title_fr: 'Budget de l’Éducation nationale & Universités', title_en: 'National Education & Universities budget', unit_fr: 'Mds $', unit_en: 'B $', min: 20, max: 180, step: 10, def: 75, revPerUnit: 0.15, spendPerUnit: 1.0 },
+{ cat_fr: 'Santé & Éducation', cat_en: 'Health & Education', title_fr: 'Salaire des enseignants et chercheurs', title_en: 'Teachers and researchers salary raise', unit_fr: '% hausse', unit_en: '% raise', min: 0, max: 30, step: 3, def: 3, revPerUnit: 0, spendPerUnit: 1.5 },
+{ cat_fr: 'Santé & Éducation', cat_en: 'Health & Education', title_fr: 'Bourses étudiantes au mérite et critères sociaux', title_en: 'Merit and need-based student grants', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 25, step: 2, def: 6, revPerUnit: 0, spendPerUnit: 1.0 },
+{ cat_fr: 'Justice & Sécurité', cat_en: 'Justice & Security', title_fr: 'Effectifs de police et de gendarmerie', title_en: 'Police and law enforcement personnel', unit_fr: 'k agents', unit_en: 'k officers', min: 50, max: 400, step: 25, def: 150, revPerUnit: 0, spendPerUnit: 0.08 },
+{ cat_fr: 'Justice & Sécurité', cat_en: 'Justice & Security', title_fr: 'Construction de nouvelles places de prison', title_en: 'Construction of new prison capacity', unit_fr: 'k places', unit_en: 'k beds', min: 0, max: 80, step: 5, def: 10, revPerUnit: 0, spendPerUnit: 0.25 },
+{ cat_fr: 'Transports & Infrastructures', cat_en: 'Transport & Infrastructure', title_fr: 'Plan lignes ferroviaires à grande vitesse (TGV)', title_en: 'High-speed rail network plan', unit_fr: 'Mds $', unit_en: 'B $', min: 0, max: 60, step: 5, def: 10, revPerUnit: 0.2, spendPerUnit: 1.0 },
 ];
-const SECTORS = ['National', 'Industrie', 'Agriculture', 'Régions', 'Outre-Mer'];
+const SECTORS = [
+{ fr: 'National', en: 'National' },
+{ fr: 'Industrie', en: 'Industry' },
+{ fr: 'Agriculture', en: 'Agriculture' },
+{ fr: 'Régions', en: 'Regions' },
+{ fr: 'Outre-Mer', en: 'Overseas' }
+];
 export const REFORMS_200 = (() => {
 const list = [];
 let idx = 1;
 for (let s = 0; s < SECTORS.length; s++) {
 for (let t = 0; t < REFORM_TEMPLATES.length; t++) {
 const tpl = REFORM_TEMPLATES[t];
-const suffix = s === 0 ? '' : ' (' + SECTORS[s] + ')';
+const suffix_fr = s === 0 ? '' : ' (' + SECTORS[s].fr + ')';
+const suffix_en = s === 0 ? '' : ' (' + SECTORS[s].en + ')';
 list.push({
 id: 'REF-' + String(idx).padStart(3, '0'),
-category: tpl.cat,
-title: tpl.title + suffix,
-unit: tpl.unit,
+category: tpl.cat_fr,
+category_fr: tpl.cat_fr,
+category_en: tpl.cat_en,
+title: tpl.title_fr + suffix_fr,
+title_fr: tpl.title_fr + suffix_fr,
+title_en: tpl.title_en + suffix_en,
+unit: tpl.unit_fr,
+unit_fr: tpl.unit_fr,
+unit_en: tpl.unit_en,
 min: tpl.min,
 max: tpl.max,
 step: tpl.step,
