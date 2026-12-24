@@ -829,8 +829,7 @@ isEn
 )
 ),
 h('div', { style: { marginBottom: '12px' } },
-h('button', { onClick: () => setSubTab('reformes'), style: btn(sub
-Tab === 'reformes' ? '#16a34a' : '#334155') }, (isEn ? 'Reforms & Sliders (' : 'Réformes & Curseurs (') + REFORMS_200.length + ')'),
+h('button', { onClick: () => setSubTab('reformes'), style: btn(subTab === 'reformes' ? '#16a34a' : '#334155') }, (isEn ? 'Reforms & Sliders (' : 'Réformes & Curseurs (') + REFORMS_200.length + ')'),
 h('button', { onClick: () => setSubTab('missions'), style: btn(subTab === 'missions' ? '#ea580c' : '#334155') }, isEn ? 'Special Missions' : 'Missions Spéciales'),
 h('button', { onClick: () => setSubTab('messages'), style: btn(subTab === 'messages' ? '#2563eb' : '#334155') }, isEn ? 'Diplomacy' : 'Diplomatie')
 ),
