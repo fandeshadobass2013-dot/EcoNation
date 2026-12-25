@@ -174,7 +174,8 @@ export default function EcoNationApp() {
 
   const [dilemmaTimer, setDilemmaTimer] = useState(DILEMMA_INTERVAL_SEC);
   const [activeDilemma, setActiveDilemma] = useState(null);
-  const [dailyNotice, setDailyNotice] = useState('');
+ const [dailyNotice, setDailyNotice] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     const tick = () => setRealTime(new Date().toLocaleString(isEn ? 'en-US' : 'fr-FR', { dateStyle: 'full', timeStyle: 'short' }));
@@ -657,23 +658,22 @@ setLoading(false);
 };
 const deleteCurrentCountry = () => {
 if (!current) return;
-const ok = confirm(isEn
-? ('Are you sure you want to permanently delete "' + current.name + '"? Its ' + (current.provinces?.length || 0) + ' provinces will become free again on the World Map.')
-: ('Voulez-vous vraiment supprimer définitivement "' + current.name + '" ? Ses ' + (current.provinces?.length || 0) + ' provinces redeviendront libres sur la Carte du Monde.'));
-if (!ok) return;
 const deletedName = current.name;
 const updatedCountries = countries.filter((_, idx) => idx !== activeIdx);
 setCountries(updatedCountries);
 setReforms(reforms.filter((r) => r.country !== deletedName));
 setMissions(missions.filter((m) => m.country !== deletedName));
+setMessages(messages.filter((m) => m.from !== deletedName && m.to !== deletedName));
 setWeeklyNews((prev) => {
 const copy = { ...prev };
 delete copy[deletedName];
 return copy;
 });
+setConfirmDelete(false);
 setActiveIdx(0);
 setTab(updatedCountries.length > 0 ? 'pays' : 'accueil');
 };
+
 const prevDis = DISASTERS.find((d) => d.id === selDisId) || DISASTERS[0];
 const box = { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
 const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
@@ -742,10 +742,11 @@ h('button', { onClick: () => setTab('carte'), style: btn(tab === 'carte' ? '#0d9
 countries.map((c, idx) =>
 h('button', {
 key: c.name + '_' + idx,
-onClick: () => { setActiveIdx(idx); setTab('pays'); },
+onClick: () => { setActiveIdx(idx); setTab('pays'); setConfirmDelete(false); },
 style: btn(tab === 'pays' && activeIdx === idx ? '#16a34a' : '#15803d')
 }, '★ ' + c.name)
 ),
+
 countries.length > 0 && h('button', { onClick: () => setTab('graphiques'), style: btn(tab === 'graphiques' ? '#0284c7' : '#334155') }, isEn ? '📈 Charts' : '📈 Graphiques'),
 h('button', { onClick: () => setTab('journal'), style: btn(tab === 'journal' ? '#9333ea' : '#334155') }, isEn ? 'Newspaper' : 'Journal'),
 isAdmin && h('button', { onClick: () => setTab('admin'), style: btn(tab === 'admin' ? '#dc2626' : '#7f1d1d') }, 'Admin (' + pending.length + ')')
@@ -858,10 +859,20 @@ style: { marginLeft: '8px', background: '#d97706', color: '#fff', border: 'none'
 }, isEn ? 'Test now' : 'Tester')
 ),
 h('button', {
-onClick: deleteCurrentCountry,
-style: { background: '#dc2626', color: '#fff', border: 'none', borderRadius: '6px', padding: '7px 10px', cursor: 'pointer', fontSize: '12px
-', fontWeight: 'bold' }
+!confirmDelete
+? h('button', {
+onClick: () => setConfirmDelete(true),
+style: { background: '#dc2626', color: '#fff', border: 'none', borderRadius: '6px', padding: '7px 10px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }
 }, isEn ? '🗑️ Delete Country' : '🗑️ Supprimer ce pays')
+: h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', background: '#450a0a', border: '1px solid #ef4444', padding: '4px 8px', borderRadius: '6px' } },
+h('button', {
+onClick: deleteCurrentCountry,
+style: { background: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', padding: '5px 8px', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }
+}, isEn ? '⚠️ Are you sure? Irreversible — Click again' : '⚠️ Êtes-vous sûr ? Action irréversible — Réappuyez'),
+h('button', {
+onClick: () => setConfirmDelete(false),
+style: { background: '#475569', color: '#fff', border: 'none', borderRadius: '4px', padding: '5px 8px', cursor: 'pointer', fontSize: '11px' }
+}, isEn ? 'Cancel' : 'Annuler')
 )
 ),
 h('p', null, isEn ? current.summary_en : current.summary_fr),
