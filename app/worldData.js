@@ -286,3 +286,59 @@ defaultValue: r[9],
 revPerUnit: r[10],
 spendPerUnit: r[11],
 }));
+export const CRISIS_REFORMS = [
+  {
+    id: 'CRISIS-01',
+    title_fr: 'Garantie publique des salaires et chômage partiel massif',
+    title_en: 'State wage guarantee & massive short-time work',
+    desc_fr: 'L’État paie 80% des salaires pour éviter les licenciements de masse.',
+    desc_en: 'State covers 80% of wages to prevent mass layoffs.',
+    cost_b: 28,
+    stock_boost: 8
+  },
+  {
+    id: 'CRISIS-02',
+    title_fr: 'Plan de relance keynésien par les grands travaux',
+    title_en: 'Keynesian public infrastructure stimulus plan',
+    desc_fr: 'Injection massive dans les infrastructures pour relancer la demande.',
+    desc_en: 'Massive infrastructure spending to boost aggregate demand.',
+    cost_b: 35,
+    stock_boost: 10
+  },
+  {
+    id: 'CRISIS-03',
+    title_fr: 'Baisse massive et temporaire des impôts sur les entreprises',
+    title_en: 'Massive temporary corporate tax cut',
+    desc_fr: 'Allègement choc de la fiscalité des sociétés pour sauver les marges et la Bourse.',
+    desc_en: 'Shock corporate tax relief to save business margins and the Stock Exchange.',
+    cost_b: 22,
+    stock_boost: 16
+  },
+  {
+    id: 'CRISIS-04',
+    title_fr: 'Sauvetage bancaire et rachat des actifs toxiques',
+    title_en: 'Bank bailout & toxic asset buyout',
+    desc_fr: 'Nationalisation temporaire des pertes bancaires pour stopper la panique financière.',
+    desc_en: 'Temporary state absorption of bank losses to stop financial panic.',
+    cost_b: 40,
+    stock_boost: 18
+  },
+  {
+    id: 'CRISIS-05',
+    title_fr: 'Plan de rigueur budgétaire et austérité stricte',
+    title_en: 'Strict fiscal austerity & budget cuts',
+    desc_fr: 'Réduction immédiate des dépenses pour rassurer les créanciers sur la dette.',
+    desc_en: 'Immediate spending cuts to reassure sovereign bondholders.',
+    cost_b: -18,
+    stock_boost: -4
+  },
+  {
+    id: 'CRISIS-06',
+    title_fr: 'Laisser le marché se purger (Ne rien faire)',
+    title_en: 'Let the market clear (Do nothing)',
+    desc_fr: 'Aucune intervention publique : zéro coût budgétaire immédiat mais choc social fort.',
+    desc_en: 'No state intervention: zero immediate budget cost but heavy social shock.',
+    cost_b: 0,
+    stock_boost: -6
+  }
+];
