@@ -8,7 +8,11 @@ async function askGemini(ai, prompt) {
   let firstErr;
   for (const model of models) {
     try {
-      const res = await ai.models.generateContent({ model, contents: prompt });
+      const res = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: { responseMimeType: 'application/json' }
+      });
       const raw = res.text.replace(/```json|```/g, '').trim();
       return JSON.parse(raw);
     } catch (e) {
@@ -32,12 +36,12 @@ export async function POST(req) {
 
     if (action === 'generate_country') {
       const prompt = 'Tu es le moteur IA d EcoNation. Un admin approuve ce pays : ' +
-        'Nom : ' + payload.country_name + ' | Régime : ' + payload.regime + ' | PIB demandé : ' + payload.requested_gdp +
+        'Nom : ' + payload.country_name + ' | Capitale : ' + (payload.capital || 'Capitale') + ' | Régime : ' + payload.regime + ' | PIB demandé : ' + payload.requested_gdp +
         ' | Langue : ' + payload.official_language + ' | Provinces (' + payload.requested_provinces.length + ') : ' + payload.requested_provinces.slice(0, 15).join(', ') +
         ' | Économie : ' + payload.economy_text + ' | Peuple/Armée : ' + payload.people_and_neighbors_lore + ' | Histoire : ' + payload.history_text +
-        '. Calcule un PIB réaliste en milliards (gdp_billions), un budget initial (budget_revenue et budget_spending en milliards), et les stats macro cachées. ' +
+        '. Calcule un PIB réaliste en milliards (gdp_billions), un budget initial (budget_revenue et budget_spending en milliards), et les stats macro initiales (bond_rate proche de 2.5 à 4.0). ' +
         'Réponds UNIQUEMENT en JSON valide : ' +
-        '{"gdp_billions": 450, "budget_revenue": 160, "budget_spending": 168, "gdp_growth": 1.8, "inflation": 2.4, "unemployment": 6.2, "debt_gdp": 55.0, "bond_rate": 3.5, "military_power": 52, "stability": 72, "summary_fr": "Résumé en 3 phrases", "summary_en": "Summary in 3 sentences"}';
+        '{"gdp_billions": 450, "budget_revenue": 160, "budget_spending": 168, "gdp_growth": 2.1, "inflation": 2.2, "unemployment": 6.0, "debt_gdp": 55.0, "bond_rate": 3.0, "military_power": 52, "stability": 72, "summary_fr": "Résumé en 3 phrases", "summary_en": "Summary in 3 sentences"}';
       return NextResponse.json(await askGemini(ai, prompt));
     }
 
@@ -45,17 +49,31 @@ export async function POST(req) {
       const c = payload.country;
       const deficit = Number((c.budget_spending - c.budget_revenue).toFixed(1));
       const deficitPct = Number(((deficit / (c.gdp_billions || 450)) * 100).toFixed(1));
-      const prompt = 'Moteur macroéconomique réaliste d EcoNation. Le pays "' + c.name + '" (' + c.regime + ') modifie la loi "' + payload.reform + '" : passage de ' + (payload.oldLabel || 'défaut') + ' à ' + payload.sliderLabel + ' (variation budgétaire nette : ' + payload.budgetDelta + ' Mds $). ' +
+      const direction = payload.newVal > payload.oldVal ? 'AUGMENTATION / HAUSSE' : 'DIMINUTION / BAISSE';
+      const prompt = 'Moteur macroéconomique réaliste d EcoNation. Le pays "' + c.name + '" (' + c.regime + ') vient de voter une ' + direction + ' de la loi "' + payload.reform + '" : passage de ' + payload.oldLabel + ' à ' + payload.sliderLabel + ' (variation budgétaire nette : ' + payload.budgetDelta + ' Mds $). ' +
+        'ATTENTION : Respecte STRICTEMENT le sens de la réforme (' + direction + ' de ' + payload.oldLabel + ' vers ' + payload.sliderLabel + '). Ne dis JAMAIS qu il a baissé un budget s il l a augmenté, ni l inverse ! ' +
         'Contexte mondial : Taux directeur = ' + payload.world.central_bank_rate + '%, Catastrophe = ' + payload.world.disaster_label_fr + '. ' +
-        'Stats actuelles : PIB ' + c.gdp_billions + ' Mds, Déficit ' + deficit + ' Mds (' + deficitPct + '% du PIB), Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Dette ' + c.debt_gdp + '%, Taux souverain ' + (c.bond_rate || 3.5) + '%, Stabilité ' + c.stability + '/100. ' +
-        'RÈGLES MACRO OBLIGATOIRES (ne mets JAMAIS tous les deltas à 0) : ' +
-        '- Hausse de l âge de la retraite ou hausse du temps de travail : gdp_delta (+0.15 à +0.5), unemployment_delta (+0.2 à +0.6 à court terme), inflation_delta (+0.1 à +0.3), stability_delta (-4 à -12, grèves). ' +
-        '- Baisse des allocations / aides sociales / dépenses publiques : inflation_delta (-0.2 à -0.7), gdp_delta (-0.15 à -0.5), stability_delta (-3 à -10). ' +
-        '- Hausse des aides sociales / subventions / salaires : inflation_delta (+0.2 à +0.8), gdp_delta (+0.1 à +0.4), debt_delta (+0.5 à +2.0). ' +
-        '- Hausse d impôts / TVA / IS : inflation_delta (+0.2 à +0.6 si TVA), gdp_delta (-0.2 à -0.6), debt_delta (-0.5 à -2.0). ' +
-        '- Si déficit > 5% du PIB : bond_rate_delta (+0.4 à +1.8). ' +
+        'Stats actuelles : PIB ' + c.gdp_billions + ' Mds, Déficit ' + deficit + ' Mds (' + deficitPct + '% du PIB), Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Dette ' + c.debt_gdp + '%, Taux souverain ' + (c.bond_rate || 3.0) + '%, Stabilité ' + c.stability + '/100. ' +
+        'RÈGLES ÉCONOMIQUES : ' +
+        '- Baisse d impôts / cotisations : gdp_delta POSITIF (+0.15 à +0.5), unemployment_delta NÉGATIF (-0.1 à -0.35), stability_delta POSITIF (+2 à +6). ' +
+        '- Hausse d impôts / cotisations : gdp_delta NÉGATIF (-0.15 à -0.5), unemployment_delta POSITIF (+0.1 à +0.35), stability_delta NÉGATIF (-2 à -7). ' +
+        '- Hausse des aides / budgets publics / spatial / santé : gdp_delta POSITIF (+0.1 à +0.4), stability_delta POSITIF (+2 à +7). ' +
+        '- Baisse des aides / budgets publics : gdp_delta NÉGATIF (-0.1 à -0.4), stability_delta NÉGATIF (-3 à -8). ' +
         'Réponds UNIQUEMENT en JSON valide : ' +
-        '{"gdp_delta": 0.25, "inflation_delta": 0.15, "unemployment_delta": 0.2, "debt_delta": -0.6, "bond_rate_delta": 0.1, "stability_delta": -5, "citizen_reaction_fr": "Réaction vive des citoyens, syndicats et marchés (2 phrases)", "citizen_reaction_en": "Lively reaction from citizens, unions and markets (2 sentences)"}';
+        '{"gdp_delta": 0.25, "inflation_delta": 0.1, "unemployment_delta": -0.15, "debt_delta": 0.4, "bond_rate_delta": 0.0, "stability_delta": 3, "citizen_reaction_fr": "Réaction exacte mentionnant la ' + direction + ' (2 phrases)", "citizen_reaction_en": "Exact reaction mentioning the change (2 sentences)"}';
+      return NextResponse.json(await askGemini(ai, prompt));
+    }
+
+    if (action === 'crisis_reform') {
+      const c = payload.country;
+      const ref = payload.crisisReform;
+      const prompt = 'Moteur IA de Crise Financière EcoNation. Le pays "' + c.name + '" (' + c.regime + ') traverse une grave crise boursière et économique. ' +
+        'Profil économique du pays : "' + (c.summary_fr || '') + '" | Croissance : ' + c.gdp_growth + '%, Inflation : ' + c.inflation + '%, Chômage : ' + c.unemployment + '%, Dette/PIB : ' + c.debt_gdp + '%, Indice Bourse de ' + (c.capital || 'la Capitale') + ' : ' + (c.stock_index || 800) + ' pts. ' +
+        'Le gouvernement adopte la mesure d urgence : "' + ref.title_fr + '" (' + ref.desc_fr + ', coût budgétaire : ' + ref.cost_b + ' Mds $). ' +
+        'CONSIGNE CRUCIALE : Analyse l efficacité selon le profil réel de "' + c.name + '" (ex: si le pays est déjà très tourné vers la consommation ou très endetté, un plan keynésien a moins d impact et coûte plus cher en taux ; si le pays est industriel/exportateur, la baisse d impôts entreprises relance très fort la bourse). ' +
+        'Détermine aussi si cette mesure suffit à sortir le pays de sa crise nationale ("crisis_solved": true ou false). ' +
+        'Réponds UNIQUEMENT en JSON valide : ' +
+        '{"gdp_delta": 1.8, "inflation_delta": 0.5, "unemployment_delta": -0.8, "debt_delta": 3.0, "bond_rate_delta": 0.2, "stability_delta": 6, "stock_delta_pct": 12, "crisis_solved": false, "outcome_fr": "Analyse détaillée de l impact de cette mesure sur ce pays précis (3 phrases)", "outcome_en": "Detailed analysis of the measure impact on this specific country (3 sentences)"}';
       return NextResponse.json(await askGemini(ai, prompt));
     }
 
@@ -74,14 +92,15 @@ export async function POST(req) {
       const pastNews = Array.isArray(payload.past_headlines) && payload.past_headlines.length > 0
         ? payload.past_headlines.join(' | ')
         : 'Aucune édition précédente.';
-      const prompt = 'Rédaction IA EcoNation (Date : ' + payload.game_month + '). Édition spéciale du journal officiel de "' + c.name + '" (' + c.regime + '). ' +
-        'Données actuelles : Croissance PIB = ' + c.gdp_growth + '%, Inflation = ' + c.inflation + '%, Chômage = ' + c.unemployment + '%, Déficit public = ' + deficit + ' Mds $ (' + deficitPct + '% du PIB), Dette = ' + c.debt_gdp + '%, Taux d emprunt = ' + (c.bond_rate || 3.5) + '%, Stabilité = ' + c.stability + '/100. ' +
-        'Décisions Admin : Taux mondial = ' + payload.world.central_bank_rate + '%, Crise = ' + payload.world.disaster_label_fr + '. ' +
-        'Réformes et événements récents de la journée : ' + JSON.stringify(payload.reforms.slice(-10)) + '. Missions : ' + JSON.stringify(payload.missions.slice(-5)) + '. ' +
-        'Gros titres des éditions précédentes du journal (pour assurer la continuité et le suivi des grosses affaires) : ' + pastNews + '. ' +
-        'Consigne : Rédige une nouvelle édition complète basée sur les dernières réformes du jour. Si les éditions précédentes annonçaient une crise, une guerre ou une grosse réforme, fais-y référence pour montrer les suites aujourd hui ! Cite aussi la croissance, l inflation, le chômage et le déficit. ' +
+      const reformsSummary = payload.reforms.slice(-10).map((r) => r.title_fr + ' (Effet : ' + (r.reaction_fr || '') + ')');
+      const prompt = 'Rédaction IA EcoNation (Date : ' + payload.game_month + '). Édition spéciale du journal officiel de "' + c.name + '" (Capitale : ' + (c.capital || 'Capitale') + ', Régime : ' + c.regime + '). ' +
+        'Données actuelles : Croissance PIB = ' + c.gdp_growth + '%, Inflation = ' + c.inflation + '%, Chômage = ' + c.unemployment + '%, Déficit public = ' + deficit + ' Mds $ (' + deficitPct + '% du PIB), Dette = ' + c.debt_gdp + '%, Taux d emprunt souverain = ' + (c.bond_rate || 3.0) + '%, Stabilité = ' + c.stability + '/100, Bourse de ' + (c.capital || 'la Capitale') + ' = ' + (c.stock_index || 1000) + ' pts. ' +
+        'Contexte mondial Admin : Taux directeur = ' + payload.world.central_bank_rate + '%, Crise boursière mondiale = ' + (payload.world.crisis_active ? 'OUI (KRACH EN COURS)' : (payload.world.bubble_active ? 'BULLE SPÉCULATIVE' : 'Non')) + ', Catastrophe = ' + payload.world.disaster_label_fr + '. ' +
+        'Réformes récentes EXACTES (respecte scrupuleusement les chiffres avant -> après sans jamais inverser hausse et baisse !) : ' + JSON.stringify(reformsSummary) + '. Missions : ' + JSON.stringify(payload.missions.slice(-5)) + '. ' +
+        'Gros titres précédents : ' + pastNews + '. ' +
+        'Consigne : Rédige une nouvelle édition complète. Si une bulle éclate ou qu une crise financière frappe le monde, fais-en la UNE ! Respecte fidèlement le sens des réformes votées (si un budget est passé de 15 à 17 Mds $, c est une HAUSSE de 2 Mds $, jamais une baisse). ' +
         'Réponds UNIQUEMENT en JSON valide : ' +
-        '{"headline_fr": "Gros titre inédit du jour", "headline_en": "New daily headline", "domestic_page_fr": "Article national complet (6-8 phrases)", "domestic_page_en": "Full domestic article (6-8 sentences)", "world_page_fr": "Actualité mondiale et marchés (4-5 phrases)", "world_page_en": "World news and markets (4-5 sentences)"}';
+        '{"headline_fr": "Gros titre inédit du jour", "headline_en": "New daily headline", "domestic_page_fr": "Article national complet (6-8 phrases)", "domestic_page_en": "Full domestic article (6-8 sentences)", "world_page_fr": "Actualité mondiale, bourses et marchés (4-5 phrases)", "world_page_en": "World news, stock markets and rates (4-5 sentences)"}';
       return NextResponse.json(await askGemini(ai, prompt));
     }
 
