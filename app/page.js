@@ -874,6 +874,7 @@ onClick: () => setConfirmDelete(false),
 style: { background: '#475569', color: '#fff', border: 'none', borderRadius: '4px', padding: '5px 8px', cursor: 'pointer', fontSize: '11px' }
 }, isEn ? 'Cancel' : 'Annuler')
 )
+)
 ),
 h('p', null, isEn ? current.summary_en : current.summary_fr),
 h('div', { style: { ...box, borderColor: '#38bdf8' } },
