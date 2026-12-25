@@ -1,4 +1,3 @@
-// v2
 import { GoogleGenAI } from '@google/genai';
 import { NextResponse } from 'next/server';
 
@@ -21,8 +20,13 @@ async function askGemini(ai, prompt) {
 
 export async function POST(req) {
   try {
-     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
-    if (!apiKey) return NextResponse.json({ error: 'Clé API Gemini manquante sur ce projet Vercel (' + (process.env.VERCEL_URL || 'inconnu') + ').' }, { status: 500 });
+    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json({
+        error: 'Clé API Gemini manquante sur ce projet Vercel (' + (process.env.VERCEL_URL || 'inconnu') + ').'
+      }, { status: 500 });
+    }
+
     const ai = new GoogleGenAI({ apiKey });
     const { action, payload } = await req.json();
 
@@ -41,12 +45,17 @@ export async function POST(req) {
       const c = payload.country;
       const deficit = Number((c.budget_spending - c.budget_revenue).toFixed(1));
       const deficitPct = Number(((deficit / (c.gdp_billions || 450)) * 100).toFixed(1));
-      const prompt = 'Moteur IA EcoNation. Le pays "' + c.name + '" (' + c.regime + ') adopte la réforme : "' + payload.reform + '" (réglage curseur : ' + payload.sliderLabel + ', impact budgétaire direct : ' + payload.budgetDelta + ' Mds $). ' +
+      const prompt = 'Moteur macroéconomique réaliste d EcoNation. Le pays "' + c.name + '" (' + c.regime + ') modifie la loi "' + payload.reform + '" : passage de ' + (payload.oldLabel || 'défaut') + ' à ' + payload.sliderLabel + ' (variation budgétaire nette : ' + payload.budgetDelta + ' Mds $). ' +
         'Contexte mondial : Taux directeur = ' + payload.world.central_bank_rate + '%, Catastrophe = ' + payload.world.disaster_label_fr + '. ' +
-        'État actuel : PIB ' + c.gdp_billions + ' Mds, Déficit ' + deficit + ' Mds (' + deficitPct + '% du PIB), Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Dette ' + c.debt_gdp + '%, Taux souverain ' + (c.bond_rate || 3.5) + '%, Stabilité ' + c.stability + '. ' +
-        'Si le déficit dépasse 5% du PIB ou si la dette explose, augmente bond_rate_delta (+0.5 à +2.5) et baisse stability_delta (manifestations, grèves). ' +
+        'Stats actuelles : PIB ' + c.gdp_billions + ' Mds, Déficit ' + deficit + ' Mds (' + deficitPct + '% du PIB), Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Dette ' + c.debt_gdp + '%, Taux souverain ' + (c.bond_rate || 3.5) + '%, Stabilité ' + c.stability + '/100. ' +
+        'RÈGLES MACRO OBLIGATOIRES (ne mets JAMAIS tous les deltas à 0) : ' +
+        '- Hausse de l âge de la retraite ou hausse du temps de travail : gdp_delta (+0.15 à +0.5), unemployment_delta (+0.2 à +0.6 à court terme), inflation_delta (+0.1 à +0.3), stability_delta (-4 à -12, grèves). ' +
+        '- Baisse des allocations / aides sociales / dépenses publiques : inflation_delta (-0.2 à -0.7), gdp_delta (-0.15 à -0.5), stability_delta (-3 à -10). ' +
+        '- Hausse des aides sociales / subventions / salaires : inflation_delta (+0.2 à +0.8), gdp_delta (+0.1 à +0.4), debt_delta (+0.5 à +2.0). ' +
+        '- Hausse d impôts / TVA / IS : inflation_delta (+0.2 à +0.6 si TVA), gdp_delta (-0.2 à -0.6), debt_delta (-0.5 à -2.0). ' +
+        '- Si déficit > 5% du PIB : bond_rate_delta (+0.4 à +1.8). ' +
         'Réponds UNIQUEMENT en JSON valide : ' +
-        '{"gdp_delta": 0.2, "inflation_delta": 0.1, "unemployment_delta": -0.1, "debt_delta": 0.8, "bond_rate_delta": 0.2, "stability_delta": -3, "citizen_reaction_fr": "Réaction détaillée des citoyens, syndicats et marchés (2 phrases)", "citizen_reaction_en": "Detailed citizen and market reaction (2 sentences)"}';
+        '{"gdp_delta": 0.25, "inflation_delta": 0.15, "unemployment_delta": 0.2, "debt_delta": -0.6, "bond_rate_delta": 0.1, "stability_delta": -5, "citizen_reaction_fr": "Réaction vive des citoyens, syndicats et marchés (2 phrases)", "citizen_reaction_en": "Lively reaction from citizens, unions and markets (2 sentences)"}';
       return NextResponse.json(await askGemini(ai, prompt));
     }
 
@@ -62,13 +71,17 @@ export async function POST(req) {
       const c = payload.country;
       const deficit = Number((c.budget_spending - c.budget_revenue).toFixed(1));
       const deficitPct = Number(((deficit / (c.gdp_billions || 450)) * 100).toFixed(1));
-      const prompt = 'Rédaction IA EcoNation (Date : ' + payload.game_month + '). Journal hebdomadaire officiel de "' + c.name + '" (' + c.regime + '). ' +
-        'Données révélées au joueur dans le journal : Croissance PIB = ' + c.gdp_growth + '%, Inflation = ' + c.inflation + '%, Chômage = ' + c.unemployment + '%, Déficit public = ' + deficit + ' Mds $ (' + deficitPct + '% du PIB), Dette = ' + c.debt_gdp + '%, Taux d emprunt = ' + (c.bond_rate || 3.5) + '%, Stabilité = ' + c.stability + '/100. ' +
-        'Décisions Admin : Taux mondial = ' + payload.world.central_bank_rate + '%, Crise = ' + payload.world.disaster_label_fr + ' (' + payload.world.disaster_effects_fr + '). ' +
-        'Dernières réformes et réactions sociales : ' + JSON.stringify(payload.reforms.slice(-8)) + '. Missions : ' + JSON.stringify(payload.missions.slice(-5)) + '. ' +
-        'Consigne : Cite explicitement les chiffres de croissance, inflation, chômage et déficit dans l article national, décris les manifestations ou réactions populaires aux réformes, et si le déficit > 5% du PIB ou taux d emprunt > 6%, alerte sur la crise de financement ("notre pays peine à trouver des financements à cause du déficit"). ' +
+      const pastNews = Array.isArray(payload.past_headlines) && payload.past_headlines.length > 0
+        ? payload.past_headlines.join(' | ')
+        : 'Aucune édition précédente.';
+      const prompt = 'Rédaction IA EcoNation (Date : ' + payload.game_month + '). Édition spéciale du journal officiel de "' + c.name + '" (' + c.regime + '). ' +
+        'Données actuelles : Croissance PIB = ' + c.gdp_growth + '%, Inflation = ' + c.inflation + '%, Chômage = ' + c.unemployment + '%, Déficit public = ' + deficit + ' Mds $ (' + deficitPct + '% du PIB), Dette = ' + c.debt_gdp + '%, Taux d emprunt = ' + (c.bond_rate || 3.5) + '%, Stabilité = ' + c.stability + '/100. ' +
+        'Décisions Admin : Taux mondial = ' + payload.world.central_bank_rate + '%, Crise = ' + payload.world.disaster_label_fr + '. ' +
+        'Réformes et événements récents de la journée : ' + JSON.stringify(payload.reforms.slice(-10)) + '. Missions : ' + JSON.stringify(payload.missions.slice(-5)) + '. ' +
+        'Gros titres des éditions précédentes du journal (pour assurer la continuité et le suivi des grosses affaires) : ' + pastNews + '. ' +
+        'Consigne : Rédige une nouvelle édition complète basée sur les dernières réformes du jour. Si les éditions précédentes annonçaient une crise, une guerre ou une grosse réforme, fais-y référence pour montrer les suites aujourd hui ! Cite aussi la croissance, l inflation, le chômage et le déficit. ' +
         'Réponds UNIQUEMENT en JSON valide : ' +
-        '{"headline_fr": "Gros titre de la semaine", "headline_en": "Weekly headline", "domestic_page_fr": "Article national complet (6-8 phrases)", "domestic_page_en": "Full domestic article (6-8 sentences)", "world_page_fr": "Actualité mondiale et marchés (4-5 phrases)", "world_page_en": "World news and markets (4-5 sentences)"}';
+        '{"headline_fr": "Gros titre inédit du jour", "headline_en": "New daily headline", "domestic_page_fr": "Article national complet (6-8 phrases)", "domestic_page_en": "Full domestic article (6-8 sentences)", "world_page_fr": "Actualité mondiale et marchés (4-5 phrases)", "world_page_en": "World news and markets (4-5 sentences)"}';
       return NextResponse.json(await askGemini(ai, prompt));
     }
 
