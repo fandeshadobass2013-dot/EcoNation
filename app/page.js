@@ -858,7 +858,7 @@ onClick: () => setActiveDilemma(MICRO_DILEMMAS[Math.floor(Math.random() * MICRO_
 style: { marginLeft: '8px', background: '#d97706', color: '#fff', border: 'none', borderRadius: '4px', padding: '2px 6px', cursor: 'pointer', fontSize: '11px' }
 }, isEn ? 'Test now' : 'Tester')
 ),
-h('button', {
+
 !confirmDelete
 ? h('button', {
 onClick: () => setConfirmDelete(true),
