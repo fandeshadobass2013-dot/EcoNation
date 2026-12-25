@@ -144,7 +144,7 @@ const UNIQUE_REFORMS_RAW = [
 ['Commerce & Monnaie', 'Trade & Currency', 'Droits de douane protectionnistes généraux', 'General protectionist import tariffs', '%', '%', 0, 40, 5, 5, 1.4, 0],
 ['Commerce & Monnaie', 'Trade & Currency', 'Surtaxe douanière sur les produits manufacturés bas coût', 'Tariff surcharge on low-cost manufactured imports', '%', '%', 0, 50, 5, 5, 1.1, 0],
 ['Commerce & Monnaie', 'Trade & Currency', 'Subventions directes aux exportateurs nationaux', 'Direct subsidies for national exporters', 'Mds $', 'B $', 0, 35, 3, 4, 0.2, 1.0],
-['Commerce & Monnaie', 'Trade & Currency', 'Mandat de taux directeur de la Banque Centrale nationale', 'National Central Bank policy rate target', '%', '%', 0, 15, 0.5, 3.5, 0.5, 0.4],
+['Défense & Espace', 'Defense & Space', 'Programme national de télescopes spatiaux et sondes interplanétaires', 'National space telescopes & deep-space probes program', 'Mds $', 'B $', 0, 35, 3, 3, 0.2, 1.0],
 ['Commerce & Monnaie', 'Trade & Currency', 'Réserves d’or et de devises étrangères', 'Gold and foreign currency reserves', 'Mds $', 'B $', 10, 200, 10, 50, 0.1, 0.5],
 ['Commerce & Monnaie', 'Trade & Currency', 'Contrôle des capitaux et transferts financiers sortants', 'Capital outflow controls level', 'niveau', 'level', 0, 10, 1, 1, 0.2, 0.1],
 ['Commerce & Monnaie', 'Trade & Currency', 'Lancement d’une monnaie numérique de banque centrale (MNBC)', 'Central Bank Digital Currency (CBDC) adoption', '%', '%', 0, 100, 10, 0, 0.15, 0.2],
