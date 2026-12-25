@@ -228,7 +228,6 @@ useEffect(() => {
 localStorage.setItem('econation_v12', JSON.stringify({ gameStartMs, world, countries, pending, reforms, messages, missions, weeklyNews }));
 }, [gameStartMs, world, countries, pending, reforms, messages, missions, weeklyNews]);
 const current = countries[activeIdx] || countries[0];
-// Associe chaque province déjà conquise / attribuée à son pays propriétaire
 const ownedProvMap = useMemo(() => {
 const map = {};
 countries.forEach((c, idx) => {
@@ -239,7 +238,6 @@ map[pName] = { countryName: c.name, color: col };
 });
 return map;
 }, [countries]);
-// Synchronise le curseur quand le joueur change de pays actif
 useEffect(() => {
 const ref = REFORMS_200.find((r) => r.id === selRefId) || REFORMS_200[0];
 if (ref) {
@@ -379,9 +377,11 @@ setDilemmaTimer(DILEMMA_INTERVAL_SEC);
 };
 useEffect(() => {
 if (tab !== 'journal' || !current || loading) return;
-const saved = weeklyNews[current.name];
-if (!saved || (Date.now() - saved.timestamp) >= ONE_WEEK_MS) {
-buildNews();
+const list = Array.isArray(weeklyNews[current.name])
+? weeklyNews[current.name]
+: (weeklyNews[current.name] ? [weeklyNews[current.name]] : []);
+if (list.length === 0 || (Date.now() - list[0].timestamp) >= ONE_WEEK_MS) {
+buildNews(false);
 }
 }, [tab, current?.name]);
 const activeReformObj = useMemo(() => REFORMS_200.find((r) => r.id === selRefId) || REFORMS_200[0], [selRefId]);
@@ -619,27 +619,68 @@ if (!msgBody.trim() || !current) return;
 setMessages([...messages, { id: Date.now(), from: current.name, to: msgTo, text: msgBody, date: gameCal.label }]);
 setMsgBody('');
 };
-const buildNews = async () => {
+const buildNews = async (forceNew = false) => {
 if (!current) return;
-const saved = weeklyNews[current.name];
-if (saved && (Date.now() - saved.timestamp) < ONE_WEEK_MS) return;
+const historyList = Array.isArray(weeklyNews[current.name])
+? weeklyNews[current.name]
+: (weeklyNews[current.name] ? [weeklyNews[current.name]] : []);
+if (!forceNew && historyList.length > 0 && (Date.now() - historyList[0].timestamp) < ONE_WEEK_MS) return;
 setLoading(true);
 try {
-const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'generate_newspaper', payload: { game_month: gameCal.label, country: current, world, reforms, missions } }) });
+const pastHeadlines = historyList.slice(0, 5).map((ed) => ed.dateLabel + ' : ' + ed.data.headline_fr);
+const res = await fetch('/api/ai', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+action: 'generate_newspaper',
+payload: {
+game_month: gameCal.label,
+country: current,
+world,
+reforms: reforms.filter((r) => r.country === current.name),
+missions: missions.filter((m) => m.country === current.name),
+past_headlines: pastHeadlines
+}
+})
+});
 const data = await res.json();
 if (data.error) throw new Error(data.error);
-setWeeklyNews((prev) => ({ ...prev, [current.name]: { data, timestamp: Date.now(), dateLabel: gameCal.label } }));
+const newEdition = { id: Date.now(), data, timestamp: Date.now(), dateLabel: gameCal.label };
+setWeeklyNews((prev) => ({
+...prev,
+[current.name]: [newEdition, ...historyList]
+}));
 } catch (err) {
 alert((isEn ? 'AI Error: ' : 'Erreur IA : ') + err.message);
 }
 setLoading(false);
 };
+const deleteCurrentCountry = () => {
+if (!current) return;
+const ok = confirm(isEn
+? ('Are you sure you want to permanently delete "' + current.name + '"? Its ' + (current.provinces?.length || 0) + ' provinces will become free again on the World Map.')
+: ('Voulez-vous vraiment supprimer définitivement "' + current.name + '" ? Ses ' + (current.provinces?.length || 0) + ' provinces redeviendront libres sur la Carte du Monde.'));
+if (!ok) return;
+const deletedName = current.name;
+const updatedCountries = countries.filter((_, idx) => idx !== activeIdx);
+setCountries(updatedCountries);
+setReforms(reforms.filter((r) => r.country !== deletedName));
+setMissions(missions.filter((m) => m.country !== deletedName));
+setWeeklyNews((prev) => {
+const copy = { ...prev };
+delete copy[deletedName];
+return copy;
+});
+setActiveIdx(0);
+setTab(updatedCountries.length > 0 ? 'pays' : 'accueil');
+};
 const prevDis = DISASTERS.find((d) => d.id === selDisId) || DISASTERS[0];
 const box = { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
 const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
 const btn = (bg) => ({ padding: '9px 13px', background: bg, color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', marginRight: '6px', marginBottom: '6px', fontWeight: 'bold' });
-const currentNewsEntry = current ? weeklyNews[current.name] : null;
-const daysLeft = currentNewsEntry ? Math.max(0, Math.ceil((ONE_WEEK_MS - (Date.now() - currentNewsEntry.timestamp)) / ONE_DAY_MS)) : 0;
+const currentNewsList = current
+? (Array.isArray(weeklyNews[current.name]) ? weeklyNews[current.name] : (weeklyNews[current.name] ? [weeklyNews[current.name]] : []))
+: [];
 const curRev = current ? (current.budget_revenue || 160) : 0;
 const curSpend = current ? (current.budget_spending || 168) : 0;
 const curBalance = Number((curRev - curSpend).toFixed(1));
@@ -706,7 +747,7 @@ style: btn(tab === 'pays' && activeIdx === idx ? '#16a34a' : '#15803d')
 }, '★ ' + c.name)
 ),
 countries.length > 0 && h('button', { onClick: () => setTab('graphiques'), style: btn(tab === 'graphiques' ? '#0284c7' : '#334155') }, isEn ? '📈 Charts' : '📈 Graphiques'),
-h('button', { onClick: () => setTab('journal'), style: btn(tab === 'journal' ? '#9333ea' : '#334155') }, isEn ? 'Weekly Newspaper' : 'Journal Hebdo'),
+h('button', { onClick: () => setTab('journal'), style: btn(tab === 'journal' ? '#9333ea' : '#334155') }, isEn ? 'Newspaper' : 'Journal'),
 isAdmin && h('button', { onClick: () => setTab('admin'), style: btn(tab === 'admin' ? '#dc2626' : '#7f1d1d') }, 'Admin (' + pending.length + ')')
 ),
 h('div', { style: { background: '#1e293b', padding: '20px', borderRadius: '8px' } },
@@ -808,24 +849,31 @@ h('h2', { style: { margin: 0, display: 'flex', alignItems: 'center', gap: '8px' 
 h('span', { style: { width: '14px', height: '14px', borderRadius: '4px', background: current.color || COUNTRY_COLORS[activeIdx % COUNTRY_COLORS.length], display: 'inline-block' } }),
 current.name + ' (' + current.regime + ') • ' + (current.provinces?.length || 0) + ' prov.'
 ),
+h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' } },
 h('div', { style: { fontSize: '12px', color: '#fbbf24', background: '#0f172a', padding: '6px 10px', borderRadius: '6px', border: '1px solid #334155' } },
 (isEn ? '⏱ Next flash dilemma: ' : '⏱ Prochain dilemme express : ') + minsLeft + ':' + secsLeft,
 h('button', {
 onClick: () => setActiveDilemma(MICRO_DILEMMAS[Math.floor(Math.random() * MICRO_DILEMMAS.length)]),
 style: { marginLeft: '8px', background: '#d97706', color: '#fff', border: 'none', borderRadius: '4px', padding: '2px 6px', cursor: 'pointer', fontSize: '11px' }
 }, isEn ? 'Test now' : 'Tester')
+),
+h('button', {
+onClick: deleteCurrentCountry,
+style: { background: '#dc2626', color: '#fff', border: 'none', borderRadius: '6px', padding: '7px 10px', cursor: 'pointer', fontSize: '12px
+', fontWeight: 'bold' }
+}, isEn ? '🗑️ Delete Country' : '🗑️ Supprimer ce pays')
 )
 ),
 h('p', null, isEn ? current.summary_en : current.summary_fr),
 h('div', { style: { ...box, borderColor: '#38bdf8' } },
 h('strong', null, isEn ? '💰 State Budget (real-time): ' : '💰 Budget de l’État (en temps réel) : '),
-isEn ? 'Revenue: ' : 'Recettes : ', h('strong', { style: { color: '#4ade80' } }, curRev + (isEn ? ' B $' : ' Mds $')),
-isEn ? ' | Spending: ' : ' | Dépenses : ', h('strong', { style: { color: '#fbbf24' } }, curSpend + (isEn ? ' B $' : ' Mds $')),
-isEn ? ' | Balance: ' : ' | Solde : ', h('strong', { style: { color: curBalance >= 0 ? '#4ade80' : '#f87171' } }, (curBalance >= 0 ? '+' : '') + curBalance + (isEn ? ' B $ (' + (curBalance >= 0 ? 'Surplus' : 'Deficit') + ')' : ' Mds $ (' + (curBalance >= 0 ? 'Excédent' : 'Déficit') + ')')),
+isEn ? 'Revenue: ' : 'Recettes : ', h('strong', { style: { color: '#4ade80' } }, curRev + (isEn ? ' B ' : ' Mds ')),
+isEn ? ' | Spending: ' : ' | Dépenses : ', h('strong', { style: { color: '#fbbf24' } }, curSpend + (isEn ? ' B ' : ' Mds ')),
+isEn ? ' | Balance: ' : ' | Solde : ', h('strong', { style: { color: curBalance >= 0 ? '#4ade80' : '#f87171' } }, (curBalance >= 0 ? '+' : '') + curBalance + (isEn ? ' B  (' + (curBalance >= 0 ? 'Surplus' : 'Deficit') + ')' : ' Mds  (' + (curBalance >= 0 ? 'Excédent' : 'Déficit') + ')')),
 h('div', { style: { fontSize: '12px', color: '#94a3b8', marginTop: '6px' } },
 isEn
-? '🔒 Detailed macro figures are updated daily in the Charts tab and analyzed every week in the Newspaper.'
-: '🔒 Les courbes détaillées s’actualisent chaque jour dans l’onglet Graphiques et sont analysées chaque semaine dans le Journal Hebdo.'
+? '🔒 Detailed macro figures are updated daily in the Charts tab and analyzed in the Newspaper.'
+: '🔒 Les courbes détaillées s’actualisent chaque jour dans l’onglet Graphiques et sont analysées dans le Journal.'
 )
 ),
 h('div', { style: { marginBottom: '12px' } },
@@ -949,35 +997,33 @@ h(LineChart, { title: isEn ? '4. Budget Balance / Deficit (B $)' : '4. Solde Bud
 h(LineChart, { title: isEn ? '5. Debt-to-GDP Ratio (%)' : '5. Ratio Dette / PIB (%)', unit: '%', data: current.macro_history, dataKey: 'debt_gdp', color: '#c084fc', isEn, zeroLine: false })
 ),
 tab === 'journal' && (!current
-? h('p', null, isEn ? 'No active country. Create and approve your country to receive your weekly edition.' : 'Aucun pays actif. Créez et validez votre pays pour recevoir votre édition hebdomadaire.')
+? h('p', null, isEn ? 'No active country. Create and approve your country to receive your newspaper.' : 'Aucun pays actif. Créez et validez votre pays pour recevoir votre journal.')
 : h('div', null,
-h('h2', null, (isEn ? 'The Economic Daily — ' : 'Le Quotidien Économique — ') + current.name),
-h('div', { style: { ...box, borderColor: '#9333ea', color: '#e9d5ff' } },
-daysLeft > 0
-? (isEn
-? '📰 Edition published on ' + currentNewsEntry.dateLabel + '. Next automatic edition in ' + daysLeft + ' day(s).'
-: '📰 Édition publiée le ' + currentNewsEntry.dateLabel + '. Prochaine édition automatique dans ' + daysLeft + ' jour(s).')
-: (isEn
-? '📰 Automatically drafting your weekly edition...'
-: '📰 Rédaction automatique de votre édition hebdomadaire en cours...')
+h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' } },
+h('h2', { style: { margin: 0 } }, (isEn ? 'The Economic Daily — ' : 'Le Quotidien Économique — ') + current.name),
+h('button', {
+onClick: () => buildNews(true),
+disabled: loading,
+style: btn('#9333ea')
+}, loading ? (isEn ? 'Writing edition...' : 'Rédaction en cours...') : (isEn ? '📰 Publish a New Edition Now' : '📰 Publier une nouvelle édition maintenant'))
 ),
-loading && h('p', { style: { color: '#38bdf8' } }, isEn ? 'Analyzing your economy and writing article via AI...' : 'Analyse de votre économie et rédaction par l’IA...'),
-currentNewsEntry && h('div', { style: { marginTop: '12px' } },
 h('div', { style: { ...box, borderColor: '#38bdf8' } },
-h('h3', { style: { marginTop: 0, color: '#38bdf8' } }, isEn ? '📊 Revealed Macroeconomic Report' : '📊 Bilan Macroéconomique Révélé'),
+h('h3', { style: { marginTop: 0, color: '#38bdf8' } }, isEn ? '📊 Live Macroeconomic Report' : '📊 Bilan Macroéconomique en Direct'),
 isEn ? 'GDP Growth: ' : 'Croissance PIB : ', h('strong', null, current.gdp_growth + '%'),
 isEn ? ' | Inflation: ' : ' | Inflation : ', h('strong', null, current.inflation + '%'),
 isEn ? ' | Unemployment: ' : ' | Chômage : ', h('strong', null, current.unemployment + '%'),
 isEn ? ' | Balance: ' : ' | Déficit : ', h('strong', { style: { color: curBalance < 0 ? '#f87171' : '#4ade80' } }, (curBalance < 0 ? Math.abs(curBalance) + (isEn ? ' B  deficit' : ' Mds  de déficit') : curBalance + (isEn ? ' B  surplus' : ' Mds  d’excédent'))),
 isEn ? ' | Bond Rate: ' : ' | Taux d’emprunt : ', h('strong', null, (current.bond_rate || 3.5) + '%')
 ),
-h('div', { style: box },
-h('h3', { style: { color: '#fbbf24' } }, isEn ? currentNewsEntry.data.headline_en : currentNewsEntry.data.headline_fr),
-h('p', null, isEn ? currentNewsEntry.data.domestic_page_en : currentNewsEntry.data.domestic_page_fr)
+currentNewsList.map((ed, idx) =>
+h('div', { key: ed.id || idx, style: { ...box, borderColor: idx === 0 ? '#fbbf24' : '#334155', marginTop: '14px' } },
+h('div', { style: { fontSize: '12px', color: '#94a3b8', marginBottom: '4px' } },
+(idx === 0 ? (isEn ? '🔥 LATEST EDITION • ' : '🔥 DERNIÈRE ÉDITION • ') : (isEn ? 'Archive • ' : 'Archive • ')) + ed.dateLabel
 ),
-h('div', { style: box },
-h('h3', null, isEn ? 'Markets & World' : 'Marchés & Monde'),
-h('p', null, isEn ? currentNewsEntry.data.world_page_en : currentNewsEntry.data.world_page_fr)
+h('h3', { style: { color: '#fbbf24', marginTop: '4px' } }, isEn ? ed.data.headline_en : ed.data.headline_fr),
+h('p', null, isEn ? ed.data.domestic_page_en : ed.data.domestic_page_fr),
+h('h4', { style: { color: '#38bdf8', marginBottom: '4px' } }, isEn ? 'Markets & World' : 'Marchés & Monde'),
+h('p', { style: { marginTop: 0 } }, isEn ? ed.data.world_page_en : ed.data.world_page_fr)
 )
 )
 )
