@@ -733,24 +733,26 @@ alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
 setLoading(false);
 };
 const enactSliderReform = async () => {
-if (!current || !activeReformObj) return;
+  if (current.has_majority === false) {
+      const opp = (current.opposition_leaning || current.election_results?.opposition_leaning || 'DROITE').toUpperCase();
+      const isRightWingLaw = (impact.revDelta < 0 || impact.spendDelta < 0);
+      const isLeftWingLaw = (impact.revDelta > 0 || impact.spendDelta > 0);
+     if (!current || !activeReformObj) return;
 const impact = calcBudgetImpact(activeReformObj, sliderVal);
 if (impact.diff === 0) {
-alert(isEn ? 'This reform is already set to this value! Move the slider first.' : 'Cette réforme est déjà fixée à cette valeur ! Déplacez le curseur avant de valider.');
-return;
+  alert(isEn ? 'This reform is already set to this value! Move the slider first.' : 'Cette réforme est déjà fixée à cette valeur ! Déplacez le curseur avant de valider.');
+  return;
 }
-if (current.has_majority === false && current.election_result?.opposition_leaning) {
-const opp = current.election_result.opposition_leaning;
-const isRightLaw = (impact.revDelta < 0 && activeReformObj.category_fr === 'Fiscalité & Budget') || (impact.spendDelta < 0 && activeReformObj.category_fr === 'Retraites & Social');
-const isLeftLaw = (impact.revDelta > 0 && activeReformObj.category_fr === 'Fiscalité & Budget') || (impact.spendDelta > 0 && activeReformObj.category_fr === 'Retraites & Social');
-if ((opp === 'GAUCHE' && isRightLaw) || (opp === 'DROITE' && isLeftLaw)) {
-const okCompromise = confirm(isEn
-? ('⚠️ MINORITY PARLIAMENT BLOCKADE!\n' + (current.election_result.compromise_rule_en || 'Opposition blocks this law.') + '\n\nAccept parliamentary compromise (-15 B $ budget concession & -4% Stability) to pass it anyway?')
-: ('⚠️ BLOCAGE DE L’ASSEMBLÉE (MAJORITÉ RELATIVE) !\n' + (current.election_result.compromise_rule_fr || 'L’opposition bloque cette loi.') + '\n\nAccepter un compromis parlementaire (-15 Mds $ de concession budgétaire et -4% Stabilité) pour faire passer la loi ?'));
-if (!okCompromise) return;
-impact.spendDelta = Number((impact.spendDelta + 15).toFixed(1));
-impact.netDelta = Number((impact.revDelta - impact.spendDelta).toFixed(1));
-}
+if (current.has_majority === false) {
+  const opp = (current.opposition_leaning || current.election_results?.opposition_leaning || 'DROITE').toUpperCase();
+  const isRightLaw = (impact.revDelta < 0 || impact.spendDelta < 0);
+  const isLeftLaw = (impact.revDelta > 0 || impact.spendDelta > 0);
+  if ((opp === 'GAUCHE' && isRightLaw) || (opp === 'DROITE' && isLeftLaw)) {
+    alert(isEn
+      ? ('🚫 BLOCKED BY PARLIAMENT (' + opp + ' majority): ' + (current.compromise_rule_en || 'Opposition blocks this law until you win a new election!'))
+      : ('🚫 LOI REJETÉE PAR L’ASSEMBLÉE (Majorité ' + opp + ') : ' + (current.compromise_rule_fr || 'L’opposition bloque cette loi tant que vous n’aurez pas regagné une élection !')));
+    return;
+  }
 }
 const labelStr = sliderVal + ' ' + (isEn ? activeReformObj.unit_en : activeReformObj.unit_fr);
 const refTitle = isEn ? activeReformObj.title_en : activeReformObj.title_fr;
@@ -851,29 +853,39 @@ alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
 setLoading(false);
 };
 const applyPoliticalReform = (pRef) => {
-if (!current) return;
-const cal = getGameCalendar(gameStartMs, isEn);
-setCountries(countries.map((c, i) => {
-if (i !== activeIdx) return c;
-const newAuth = pRef.auth_delta <= -100 ? 0 : Math.min(100, Math.max(0, (c.authoritarian_level || 0) + pRef.auth_delta));
-const newStab = Math.min(100, Math.max(0, Math.round((c.stability ?? 70) + pRef.stab_delta)));
-return {
-...c,
-authoritarian_level: newAuth,
-stability: newStab,
-enacted_pol_reforms: [...(c.enacted_pol_reforms || []), pRef.id]
-};
-}));
-setReforms([...reforms, {
-country: current.name,
-title: '[RÉGIME] ' + (isEn ? pRef.title_en : pRef.title_fr),
-title_fr: '[RÉGIME POLITIQUE] ' + pRef.title_fr,
-title_en: '[POLITICAL REGIME] ' + pRef.title_en,
-netBudget: 0,
-reaction_fr: pRef.desc_fr + ' (' + cal.label + ')',
-reaction_en: pRef.desc_en + ' (' + cal.label + ')'
-}]);
-};
+    if (!current) return;
+    const enacted = current.enacted_pol_reforms || [];
+    if (pRef.id === 'POL-04') {
+      if (enacted.length === 0 && (current.authoritarian_level || 0) === 0) {
+        alert(isEn ? 'Liberties and free press are already fully active!' : 'Les libertés démocratiques et la presse libre sont déjà totalement en vigueur !');
+        return;
+      }
+    } else if (enacted.includes(pRef.id)) {
+      alert(isEn ? 'This political restriction is already active in your country!' : 'Cette restriction politique est déjà en vigueur dans votre pays !');
+      return;
+    }
+    const cal = getGameCalendar(gameStartMs, isEn);
+    setCountries(countries.map((c, i) => {
+      if (i !== activeIdx) return c;
+      const newAuth = pRef.id === 'POL-04' ? 0 : Math.min(100, Math.max(0, (c.authoritarian_level || 0) + pRef.auth_delta));
+      const newStab = Math.min(100, Math.max(0, Math.round((c.stability ?? 60) + pRef.stab_delta)));
+      return {
+        ...c,
+        authoritarian_level: newAuth,
+        stability: newStab,
+        enacted_pol_reforms: pRef.id === 'POL-04' ? [] : [...enacted, pRef.id]
+      };
+    }));
+    setReforms([...reforms, {
+      country: current.name,
+      title: '[RÉGIME] ' + (isEn ? pRef.title_en : pRef.title_fr),
+      title_fr: '[RÉGIME POLITIQUE] ' + pRef.title_fr,
+      title_en: '[POLITICAL REGIME] ' + pRef.title_en,
+      netBudget: 0,
+      reaction_fr: pRef.desc_fr + ' (' + cal.label + ')',
+      reaction_en: pRef.desc_en + ' (' + cal.label + ')'
+    }]);
+  };
   const triggerElections = async () => {
     if (!current || (Date.now() - (current.last_election_ms || 0)) < ONE_WEEK_MS) return;
     setLoading(true);
@@ -899,7 +911,9 @@ reaction_en: pRef.desc_en + ' (' + cal.label + ')'
           ...c,
           last_election_ms: Date.now(),
           election_results: out,
-          has_majority: out.has_majority !== false,
+         has_majority: out.has_majority !== false,
+          opposition_leaning: out.opposition_leaning || 'DROITE',
+          enacted_pol_reforms: lostMajority ? [] : (c.enacted_pol_reforms || []),
           compromise_rule_fr: out.compromise_rule_fr || '',
           compromise_rule_en: out.compromise_rule_en || '',
           authoritarian_level: lostMajority ? 0 : (c.authoritarian_level || 0)
