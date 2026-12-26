@@ -1,4 +1,4 @@
-lient';
+'use client';
 import React, { useState, useEffect, useMemo } from 'react';
 import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_REFORMS, POLITICAL_REFORMS } from './worldData';
 
