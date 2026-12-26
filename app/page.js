@@ -346,6 +346,7 @@ const revoltDeficitHit = (isRevolting && isAuthoritarian) ? 12 * daysPassed : 0;
 const newSpend = Number((spend + dailyInterestCost + revoltDeficitHit).toFixed(1));
 const newBalance = Number((newRev - newSpend).toFixed(1));
 const newDebt = Math.max(0, Math.min(300, Number((debt - (newBalance / gdp) * 8 * daysPassed).toFixed(2))));
+  const newGdp = Math.max(10, Number((gdp * (1 + (newGrowth / 100) * (daysPassed / 90))).toFixed(2)));
 const curStock = c.stock_index || 1000;
 const bubbleGain = c.bubble_gain || 0;
 let stockDelta = 0;
@@ -375,8 +376,10 @@ return {
 last_daily_tick: Date.now(),
 chart_week_index: cal.weekIndex,
 budget_revenue: newRev,
-budget_spending: newSpend,
-gdp_growth: newGrowth,
+budget_revenue: newRev,
+        budget_spending: newSpend,
+        gdp_billions: newGdp,
+        gdp_growth: newGrowth,
 inflation: newInf,
 unemployment: newUnemp,
 debt_gdp: newDebt,
@@ -871,6 +874,47 @@ reaction_fr: pRef.desc_fr + ' (' + cal.label + ')',
 reaction_en: pRef.desc_en + ' (' + cal.label + ')'
 }]);
 };
+  const triggerElections = async () => {
+    if (!current || (Date.now() - (current.last_election_ms || 0)) < ONE_WEEK_MS) return;
+    setLoading(true);
+    try {
+      const res = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run_election',
+          payload: {
+            country: current,
+            reforms: reforms.filter((r) => r.country === current.name),
+            world
+          }
+        })
+      });
+      const out = await res.json();
+      if (out.error) throw new Error(out.error);
+      const lostMajority = out.has_majority === false;
+      setCountries(countries.map((c, i) => {
+        if (i !== activeIdx) return c;
+        return {
+          ...c,
+          last_election_ms: Date.now(),
+          election_results: out,
+          has_majority: out.has_majority !== false,
+          compromise_rule_fr: out.compromise_rule_fr || '',
+          compromise_rule_en: out.compromise_rule_en || '',
+          authoritarian_level: lostMajority ? 0 : (c.authoritarian_level || 0)
+        };
+      }));
+      if (lostMajority) {
+        alert(isEn
+          ? '⚠️ Election Defeat (< 50%)! All authoritarian restrictions have been immediately lifted and Parliament now requires compromises.'
+          : '⚠️ Défaite électorale (< 50%) ! Toutes vos restrictions de libertés ont été immédiatement levées et l’Assemblée impose désormais des compromis.');
+      }
+    } catch (err) {
+      alert((isEn ? 'AI Error: ' : 'Erreur IA : ') + err.message);
+    }
+    setLoading(false);
+  };
   const prevDis = DISASTERS.find((d) => d.id === selDisId) || DISASTERS[0];
   const box = { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
   const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
@@ -1329,7 +1373,7 @@ h('div', { key: pRef.id, style: { ...box, borderColor: pRef.auth_delta > 0 ? '#e
 h('strong', { style: { color: '#f9a8d4', display: 'block', marginBottom: '4px' } }, isEn ? pRef.title_en : pRef.title_fr),
 h('p', { style: { fontSize: '12px', color: '#cbd5e1', margin: '0 0 8px' } }, isEn ? pRef.desc_en : pRef.desc_fr),
 h('button', {
-onClick: () => enactPoliticalReform(pRef),
+onClick: () => applyPoliticalReform(pRef),
 style: btn(pRef.auth_delta > 0 ? '#db2777' : '#16a34a')
 }, isEn ? 'Enact Political Law' : 'Appliquer cette loi politique')
 )
