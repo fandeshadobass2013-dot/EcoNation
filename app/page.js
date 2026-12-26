@@ -733,11 +733,7 @@ alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
 setLoading(false);
 };
 const enactSliderReform = async () => {
-  if (current.has_majority === false) {
-      const opp = (current.opposition_leaning || current.election_results?.opposition_leaning || 'DROITE').toUpperCase();
-      const isRightWingLaw = (impact.revDelta < 0 || impact.spendDelta < 0);
-      const isLeftWingLaw = (impact.revDelta > 0 || impact.spendDelta > 0);
-     urrent || !activeReformObj) return;
+ if (!current || !activeReformObj) return;
 const impact = calcBudgetImpact(activeReformObj, sliderVal);
 if (impact.diff === 0) {
   alert(isEn ? 'This reform is already set to this value! Move the slider first.' : 'Cette réforme est déjà fixée à cette valeur ! Déplacez le curseur avant de valider.');
