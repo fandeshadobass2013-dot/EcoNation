@@ -750,6 +750,21 @@ if (current.has_majority === false) {
     return;
   }
 }
+  const labelStr = sliderVal + ' ' + (isEn ? activeReformObj.unit_en : activeReformObj.unit_fr);
+const refTitle = isEn ? activeReformObj.title_en : activeReformObj.title_fr;
+const cal = getGameCalendar(gameStartMs, isEn);
+const stockPctDelta = calcStockImpactFromReform(activeReformObj, impact.diff, impact.netDelta);
+setLoading(true);
+try {
+  const res = await fetch('/api/ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'evaluate_reform',
+      payload: {
+        country: current,
+        reform: activeReformObj.title_fr,
+        oldVal: impact.prevVal,
 newVal: sliderVal,
 oldLabel: impact.prevVal + ' ' + activeReformObj.unit_fr,
 sliderLabel: sliderVal + ' ' + activeReformObj.unit_fr,
