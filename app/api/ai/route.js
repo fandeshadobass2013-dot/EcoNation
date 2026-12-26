@@ -4,24 +4,26 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 async function askGemini(ai, prompt) {
-  const models = ['gemini-3.5-flash-lite', 'gemini-3-flash'];
+  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3-flash'];
   let firstErr;
   for (const model of models) {
-    try {
-      const res = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: { responseMimeType: 'application/json' }
-      });
-      const raw = res.text.replace(/```json|```/g, '').trim();
-      return JSON.parse(raw);
-    } catch (e) {
-      if (!firstErr) firstErr = e;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: { responseMimeType: 'application/json' }
+        });
+        const raw = res.text.replace(/```json|```/g, '').trim();
+        return JSON.parse(raw);
+      } catch (e) {
+        if (!firstErr) firstErr = e;
+        await new Promise((r) => setTimeout(r, 1200));
+      }
     }
   }
   throw firstErr;
 }
-
 export async function POST(req) {
   try {
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
