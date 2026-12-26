@@ -1313,7 +1313,7 @@ current.election_results && h('div', { style: { marginTop: '12px', background: '
 h('p', { style: { margin: '0 0 8px', color: '#fbbf24', fontWeight: 'bold' } },
 isEn ? current.election_results.headline_en : current.election_results.headline_fr
 ),
-• (current.election_results.parties || []).map((pt, idx) =>
+ (current.election_results.parties || []).map((pt, idx) =>
 
 h('div', { key: idx, style: { display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #334155', color: pt.is_player ? '#4ade80' : '#e2e8f0' } },
 h('span', null, h('strong', null, pt.name), ' (' + (isEn ? pt.ideology_en : pt.ideology_fr) + ')'),
