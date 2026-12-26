@@ -340,8 +340,8 @@ const newRate = calcRealisticBondRate(world.central_bank_rate, newGrowth, oldDef
 const debtCostFactor = c.debt_cost_multiplier || 1.0;
 const dailyInterestCost = Number(((debt / 100) * gdp * (newRate / 100) * debtCostFactor * (0.0056 * daysPassed)).toFixed(2));
 const growthDiff = Number((newGrowth - c.gdp_growth).toFixed(2));
-const growthRevDelta = growthDiff >= 0 ? growthDiff * 5 : growthDiff * 4;
-const newRev = Math.max(10, Number((rev + growthRevDelta).toFixed(1)));
+      const growthRevDelta = growthDiff >= 0 ? growthDiff * 4 : growthDiff * 3;
+      const newRev = Math.max(10, Number((rev + growthRevDelta).toFixed(1)));
 const revoltDeficitHit = (isRevolting && isAuthoritarian) ? 12 * daysPassed : 0;
 const newSpend = Number((spend + dailyInterestCost + revoltDeficitHit).toFixed(1));
 const newBalance = Number((newRev - newSpend).toFixed(1));
@@ -549,7 +549,8 @@ const newUnemp = Math.max(1, Number((c.unemployment + diff * 0.25).toFixed(2)));
 const gdp = c.gdp_billions || 450;
 const defPct = Number((((c.budget_spending - c.budget_revenue) / gdp) * 100).toFixed(2));
 const newBond = calcRealisticBondRate(newR, newGrowth, defPct, c.debt_gdp || 55);
-const newStock = Math.max(100, Number(((c.stock_index || 1000) * (1 - diff * 0.015)).toFixed(1)));
+const stockPctChange = -Math.sign(diff) * Math.min(0.12, (Math.pow(Math.abs(diff), 0.78) * 0.01));
+        const newStock = Math.max(100, Number(((c.stock_index || 1000) * (1 + stockPctChange)).toFixed(1)));
 const hist = Array.isArray(c.macro_history) ? [...c.macro_history] : [];
 if (hist.length > 0) {
 hist[hist.length - 1] = { ...hist[hist.length - 1], label: cal.shortLabel, gdp_growth: newGrowth, inflation: newInf, unemployment: newUnemp };
@@ -1312,7 +1313,8 @@ current.election_results && h('div', { style: { marginTop: '12px', background: '
 h('p', { style: { margin: '0 0 8px', color: '#fbbf24', fontWeight: 'bold' } },
 isEn ? current.election_results.headline_en : current.election_results.headline_fr
 ),
-(current.election_results.parties || []).map((pt, idx) =>
+• (current.election_results.parties || []).map((pt, idx) =>
+
 h('div', { key: idx, style: { display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #334155', color: pt.is_player ? '#4ade80' : '#e2e8f0' } },
 h('span', null, h('strong', null, pt.name), ' (' + (isEn ? pt.ideology_en : pt.ideology_fr) + ')'),
 h('strong', null, pt.pct + '%')
