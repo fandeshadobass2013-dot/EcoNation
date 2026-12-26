@@ -987,6 +987,8 @@ return copy;
 });
 setConfirmDelete(false);
 setActiveIdx(0);
+setTab(updatedCountries.length > 0 ? 'pays' : 'accueil');
+};
   const prevDis = DISASTERS.find((d) => d.id === selDisId) || DISASTERS[0];
   const box = { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
   const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
