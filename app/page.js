@@ -1521,5 +1521,4 @@ h('button', { onClick: () => setPending(pending.filter((x) => x.id !== r.id)), s
 )
 );
 }
-setTab(updatedCountries.length > 0 ? 'pays' : 'accueil');
-};
+
