@@ -342,3 +342,41 @@ export const CRISIS_REFORMS = [
     stock_boost: -6
   }
 ];
+export const POLITICAL_REFORMS = [
+  {
+    id: 'POL-01',
+    title_fr: 'Restreindre les libertés publiques et surveillance d’État',
+    title_en: 'Restrict civil liberties & state surveillance',
+    desc_fr: 'Renforce fortement l’ordre public (+11% Stabilité immédiate), mais double les dégâts des révoltes sous 15%.',
+    desc_en: 'Strongly boosts public order (+11% immediate Stability), but doubles revolt damage under 15%.',
+    stab_delta: 11,
+    auth_delta: 25
+  },
+  {
+    id: 'POL-02',
+    title_fr: 'Censurer et contrôler la presse nationale',
+    title_en: 'Censor & control national press',
+    desc_fr: 'Musèle les critiques médiatiques (+10% Stabilité immédiate, +25 autoritarisme).',
+    desc_en: 'Silences media criticism (+10% immediate Stability, +25 authoritarianism).',
+    stab_delta: 10,
+    auth_delta: 25
+  },
+  {
+    id: 'POL-03',
+    title_fr: 'Interdire les manifestations et grèves sur la voie publique',
+    title_en: 'Ban public street protests & strikes',
+    desc_fr: 'Interdit tout rassemblement (+14% Stabilité immédiate, +30 autoritarisme).',
+    desc_en: 'Bans all public gatherings (+14% immediate Stability, +30 authoritarianism).',
+    stab_delta: 14,
+    auth_delta: 30
+  },
+  {
+    id: 'POL-04',
+    title_fr: 'Rétablir les libertés démocratiques et la presse libre',
+    title_en: 'Restore democratic liberties & free press',
+    desc_fr: 'Lève toutes les restrictions autoritaires (Autoritarisme remis à 0, +4% Stabilité).',
+    desc_en: 'Lifts all authoritarian restrictions (Authoritarianism reset to 0, +4% Stability).',
+    stab_delta: 4,
+    auth_delta: -100
+  }
+];
