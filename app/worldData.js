@@ -105,7 +105,7 @@ const UNIQUE_REFORMS_RAW = [
   ['Retraites & Social', 'Pensions & Social', 'Indexation des retraites sur l’inflation', 'Pension inflation indexation rate', '%', '%', 0, 100, 10, 80, 0, 0.35],
   ['Retraites & Social', 'Pensions & Social', 'Durée maximale d’indemnisation du chômage', 'Maximum unemployment benefit duration', 'mois', 'mos', 6, 36, 2, 18, 0, 1.4],
   ['Retraites & Social', 'Pensions & Social', 'Taux de remplacement des allocations chômage', 'Unemployment benefit replacement rate', '%', '%', 40, 85, 5, 65, 0, 0.9],
-  ['Retraites & Social', 'Pensions & Social', 'Salaire minimum légal (SMIC horaire)', 'Statutory hourly minimum wage', '$/h', '$/h', 5, 25, 1, 12, 1.1, 0.8],
+['Retraites & Social', 'Pensions & Social', 'Salaire minimum légal (SMIC horaire)', 'Statutory hourly minimum wage', '$/h', '$/h', 5, 25, 1, 12, 0.3, 1.4],
   ['Retraites & Social', 'Pensions & Social', 'Durée légale hebdomadaire du travail', 'Legal weekly working hours', 'heures', 'hours', 30, 48, 1, 35, 2.8, -0.5],
   ['Retraites & Social', 'Pensions & Social', 'Nombre de jours de congés payés annuels', 'Paid annual leave days', 'jours', 'days', 15, 40, 2, 25, -0.6, 0.2],
   ['Retraites & Social', 'Pensions & Social', 'Revenu universel d’activité citoyen', 'Citizen universal basic income', '$/mois', '$/mo', 0, 1200, 100, 0, 0.01, 0.08],
