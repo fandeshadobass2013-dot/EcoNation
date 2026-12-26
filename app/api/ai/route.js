@@ -57,7 +57,8 @@ export async function POST(req) {
         'ATTENTION : Respecte STRICTEMENT le sens de la réforme (' + direction + ' de ' + payload.oldLabel + ' vers ' + payload.sliderLabel + '). ' +
         'Contexte mondial : Taux directeur = ' + payload.world.central_bank_rate + '%, Catastrophe = ' + payload.world.disaster_label_fr + '. ' +
         'Stats actuelles : PIB ' + c.gdp_billions + ' Mds, Déficit ' + deficit + ' Mds (' + deficitPct + '% du PIB), Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Dette ' + c.debt_gdp + '%, Taux souverain ' + (c.bond_rate || 3.0) + '%, Stabilité ' + c.stability + '/100. ' +
-        'RÈGLES ÉCONOMIQUES : ' +
+       'RÈGLES ÉCONOMIQUES : ' +
+        '- RENDEMENTS DÉCROISSANTS & ÉCONOMIES D ÉCHELLE : Les effets ne sont jamais strictement proportionnels. Une petite variation a un impact normal, mais une variation massive (ex: baisser un impôt de 10 points ou injecter 50 Mds $) subit des rendements décroissants (l impact réel sur le PIB ou l emploi est atténué d environ 35 à 40% par rapport à une règle de trois linéaire). ' +
         '- Baisse d impôts / cotisations : gdp_delta POSITIF (+0.15 à +0.5), unemployment_delta NÉGATIF (-0.1 à -0.35), stability_delta POSITIF (+2 à +6). ' +
         '- Hausse d impôts / cotisations : gdp_delta NÉGATIF (-0.15 à -0.5), unemployment_delta POSITIF (+0.1 à +0.35), stability_delta NÉGATIF (-3 à -8). ' +
         '- Hausse des aides / budgets publics / spatial / santé : gdp_delta POSITIF (+0.1 à +0.4), stability_delta POSITIF (+2 à +7). ' +
