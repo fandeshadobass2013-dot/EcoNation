@@ -1048,6 +1048,48 @@ const applyPoliticalReform = (pRef) => {
     }
     setLoading(false);
   };
+   const applyBilateralTariff = () => {
+    if (!current || countries.length <= 1) return;
+    const targetName = tariffTarget || countries.find((c) => c.name !== current.name)?.name;
+    if (!targetName) return;
+    const oldRate = current.bilateral_tariffs?.[targetName] ?? 5;
+    const newRate = Number(tariffRateInput);
+    const diff = newRate - oldRate;
+    if (diff === 0) {
+      alert(isEn ? 'Tariff rate is already set to this value!' : 'Ce taux de douane est déjà fixé à cette valeur !');
+      return;
+    }
+    const cal = getGameCalendar(gameStartMs, isEn);
+    setCountries(countries.map((c) => {
+      if (c.name === current.name) {
+        const newInf = Math.max(-4, Number((c.inflation + diff * 0.04).toFixed(2)));
+        const newUnemp = Math.max(0.5, Number((c.unemployment - diff * 0.03).toFixed(2)));
+        const newGrowth = Number((c.gdp_growth - diff * 0.025).toFixed(2));
+        const newRev = Math.max(10, Number(((c.budget_revenue || 160) + diff * 0.25).toFixed(1)));
+        const hist = Array.isArray(c.macro_history) ? [...c.macro_history] : [];
+        if (hist.length > 0) {
+          hist[hist.length - 1] = { ...hist[hist.length - 1], label: cal.shortLabel, gdp_growth: newGrowth, inflation: newInf, unemployment: newUnemp, deficit: Number((newRev - (c.budget_spending || 168)).toFixed(1)) };
+        }
+        return {
+          ...c,
+          bilateral_tariffs: { ...(c.bilateral_tariffs || {}), [targetName]: newRate },
+          inflation: newInf,
+          unemployment: newUnemp,
+          gdp_growth: newGrowth,
+          budget_revenue: newRev,
+          macro_history: hist
+        };
+      }
+      if (c.name === targetName) {
+        const partnerGrowth = Number((c.gdp_growth - diff * 0.02).toFixed(2));
+        return { ...c, gdp_growth: partnerGrowth };
+      }
+      return c;
+    }));
+    alert(isEn
+      ? ('Bilateral customs tariff on ' + targetName + ' set to ' + newRate + '%!')
+      : ('Droit de douane bilatéral sur ' + targetName + ' fixé à ' + newRate + '% !'));
+  };
   const prevDis = DISASTERS.find((d) => d.id === selDisId) || DISASTERS[0];
   const box = { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
   const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
