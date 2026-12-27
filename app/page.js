@@ -1090,6 +1090,134 @@ const applyPoliticalReform = (pRef) => {
       ? ('Bilateral customs tariff on ' + targetName + ' set to ' + newRate + '%!')
       : ('Droit de douane bilatéral sur ' + targetName + ' fixé à ' + newRate + '% !'));
   };
+  const deleteCurrentCountry = () => {
+    if (!current) return;
+    const cal = getGameCalendar(gameStartMs, isEn);
+    setDeletedCountries([...deletedCountries, {
+      id: Date.now(),
+      name: current.name,
+      date: cal.shortLabel,
+      excerpt_fr: 'Le gouvernement de ' + current.name + ' a été dissous.',
+      excerpt_en: 'The government of ' + current.name + ' has been dissolved.'
+    }]);
+    const remaining = countries.filter((_, i) => i !== activeIdx);
+    setCountries(remaining);
+    setActiveIdx(0);
+    setConfirmDelete(false);
+    setTab(remaining.length > 0 ? 'pays' : 'accueil');
+  };
+
+  const enactCrisisReform = async (cr) => {
+    if (!current || !current.in_crisis) return;
+    setLoading(true);
+    try {
+      const res = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'crisis_reform', payload: { country: current, crisisReform: cr } })
+      });
+      const imp = await res.json();
+      if (imp.error) throw new Error(imp.error);
+      setCountries(countries.map((c, i) => {
+        if (i !== activeIdx) return c;
+        const newSpend = Math.max(10, Number(((c.budget_spending || 168) + (cr.cost_b || 0)).toFixed(1)));
+        const newGrowth = Number((c.gdp_growth + (imp.gdp_delta || 0)).toFixed(2));
+        const newInf = Math.max(-4, Number((c.inflation + (imp.inflation_delta || 0)).toFixed(2)));
+        const newUnemp = Math.max(0.5, Number((c.unemployment + (imp.unemployment_delta || 0)).toFixed(2)));
+        const newDebt = Math.max(0, Number((c.debt_gdp + (imp.debt_delta || 0)).toFixed(2)));
+        const newStab = Math.min(100, Math.max(0, Math.round((c.stability ?? 60) + (imp.stability_delta || 0))));
+        const stockBoost = imp.stock_delta_pct ?? cr.stock_boost ?? 0;
+        const newStock = Math.max(100, Number(((c.stock_index || 800) * (1 + stockBoost / 100)).toFixed(1)));
+        return {
+          ...c,
+          budget_spending: newSpend,
+          gdp_growth: newGrowth,
+          inflation: newInf,
+          unemployment: newUnemp,
+          debt_gdp: newDebt,
+          stability: newStab,
+          stock_index: newStock,
+          in_crisis: imp.crisis_solved ? false : c.in_crisis
+        };
+      }));
+      alert(isEn ? imp.outcome_en : imp.outcome_fr);
+    } catch (err) {
+      alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
+    }
+    setLoading(false);
+  };
+
+  const runMission = async () => {
+    if (!current || !mDetails.trim()) {
+      alert(isEn ? 'Enter operation details first!' : 'Entrez d’abord les détails de l’opération !');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'special_mission', payload: { country: current, missionType: mType, details: mDetails } })
+      });
+      const out = await res.json();
+      if (out.error) throw new Error(out.error);
+      setCountries(countries.map((c, i) => {
+        if (i !== activeIdx) return c;
+        return {
+          ...c,
+          gdp_growth: Number((c.gdp_growth + (out.gdp_delta || 0)).toFixed(2)),
+          budget_spending: Math.max(10, Number(((c.budget_spending || 168) + (out.spending_delta || 0)).toFixed(1))),
+          military_power: Math.min(100, Math.max(1, (c.military_power || 50) + (out.military_delta || 0))),
+          stability: Math.min(100, Math.max(0, Math.round((c.stability ?? 60) + (out.stability_delta || 0)))),
+          debt_gdp: Math.max(0, Number((c.debt_gdp + (out.debt_delta || 0)).toFixed(2)))
+        };
+      }));
+      setMissions([{ country: current.name, type: mType, details: mDetails, outcome_fr: out.outcome_fr, outcome_en: out.outcome_en }, ...missions]);
+      setMDetails('');
+    } catch (err) {
+      alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
+    }
+    setLoading(false);
+  };
+
+  const sendMsg = (e) => {
+    e.preventDefault();
+    if (!current || !msgBody.trim()) return;
+    const cal = getGameCalendar(gameStartMs, isEn);
+    setMessages([{ id: Date.now(), from: current.name, to: msgTo, date: cal.shortLabel, text: msgBody.trim() }, ...messages]);
+    setMsgBody('');
+  };
+
+  const buildNews = async (manual = false) => {
+    if (!current || loading) return;
+    setLoading(true);
+    try {
+      const cal = getGameCalendar(gameStartMs, isEn);
+      const existing = Array.isArray(weeklyNews[current.name]) ? weeklyNews[current.name] : [];
+      const res = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'generate_newspaper',
+          payload: {
+            country: current,
+            game_month: cal.label,
+            past_headlines: existing.map((x) => x.data?.headline_fr).filter(Boolean),
+            reforms: reforms.filter((r) => r.country === current.name),
+            deleted_countries: deletedCountries
+          }
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      const edition = { id: Date.now(), timestamp: Date.now(), dateLabel: cal.label, data };
+      setWeeklyNews({ ...weeklyNews, [current.name]: [edition, ...existing] });
+    } catch (err) {
+      if (manual) alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
+    }
+    setLoading(false);
+  };
+
   const prevDis = DISASTERS.find((d) => d.id === selDisId) || DISASTERS[0];
   const box = { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' };
   const inp = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' };
