@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_REFORMS, POLITICAL_REFORMS, WAR_REFORMS } from './worldData' ;
 import WarHQ from './WarHQ';
+import WorldMap from './WorldMap';
 const h = React.createElement;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_WEEK_MS = 7 * ONE_DAY_MS;
@@ -564,24 +565,6 @@ setSelectedProvs(selectedProvs.filter((p) => p !== provName));
 setSelectedProvs([...selectedProvs, provName]);
 }
 };
-const zoomBox = useMemo(() => {
-if (mapZoom === 'Ameria Nord') return { x: 1, y: 7, w: 37, h: 42 };
-if (mapZoom === 'Ameria Sud') return { x: 14, y: 46, w: 28, h: 45 };
-if (mapZoom === 'Europa') return { x: 36, y: 7, w: 28, h: 33 };
-if (mapZoom === 'Afriqua') return { x: 36, y: 37, w: 32, h: 47 };
-if (mapZoom === 'Asiana') return { x: 58, y: 7, w: 42, h: 50 };
-if (mapZoom === 'Oceania') return { x: 67, y: 55, w: 33, h: 34 };
-return { x: 0, y: 4, w: 100, h: 90 };
-}, [mapZoom]);
-const visibleMapProvs = useMemo(() => {
-const q = provSearch.trim().toLowerCase();
-const inBox = allProvinces.filter((p) => {
-const owner = ownedProvMap[p.name]?.countryName || '';
-return p.x >= zoomBox.x && p.x <= zoomBox.x + zoomBox.w && p.y >= zoomBox.y && p.y <= zoomBox.y + zoomBox.h &&
-(!q || p.name.toLowerCase().includes(q) || p.name_en.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || owner.toLowerCase().includes(q));
-});
-return inBox.slice(0, 2500);
-}, [allProvinces, zoomBox, provSearch, ownedProvMap]);
 const applyAdminCentralRate = () => {
 const newR = Number(adminRateInput);
 const oldR = Number(world.central_bank_rate);
@@ -1291,93 +1274,7 @@ h('textarea', { placeholder: isEn ? '7. Description of people, army, country and
 h('textarea', { placeholder: isEn ? '8. Short 5-line summary of the country history' : "8. Petit résumé de 5 lignes sur l'histoire du pays", value: form.history_text, onChange: (e) => setForm({ ...form, history_text: e.target.value }), style: inp, rows: 4, required: true }),
 h('button', { type: 'submit', style: btn('#38bdf8') }, isEn ? 'Send Request to Admins' : 'Envoyer la demande aux Admins')
 ),
-tab === 'carte' && h('div', null,
-h('h2', null, (isEn ? 'Geopolitical Map (' : 'Carte Géopolitique (') + allProvinces.length + (isEn ? ' Provinces, Capitals & Seas)' : ' Provinces, Capitales & Mers)')),
-h('div', { style: box },
-isEn
-? 'Click a continent to zoom in, then click free provinces to add them to your country request. Claimed provinces display their owner country and capital city. '
-: 'Cliquez sur un continent pour zoomer, puis cliquez sur des provinces libres pour les ajouter à votre demande. Les pays validés affichent leur capitale en leur centre. ',
-h('strong', { style: { color: '#4ade80' } }, (isEn ? 'Current selection: ' : 'Sélection actuelle : ') + selectedProvs.length + ' province(s)')
-),
-countries.length > 0 && h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' } },
-countries.map((c, idx) => {
-const col = c.color || COUNTRY_COLORS[idx % COUNTRY_COLORS.length];
-return h('span', { key: c.name + 'leg' + idx, style: { background: '#0f172a', border: '1px solid #334155', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' } },
-h('span', { style: { width: '12px', height: '12px', borderRadius: '3px', background: col, display: 'inline-block' } }),
-h('strong', null, c.name),
-' (' + (c.capital || 'Capitale') + ' • ' + (c.provinces?.length || 0) + ' prov.)'
-);
-})
-),
-h('div', { style: { marginBottom: '10px' } },
-['WORLD', 'Europa', 'Ameria Nord', 'Ameria Sud', 'Afriqua', 'Asiana', 'Oceania'].map((z) =>
-h('button', { key: z, onClick: () => setMapZoom(z), style: btn(mapZoom === z ? '#0284c7' : '#334155') }, continentZoomLabels[z])
-)
-),
-h('input', { placeholder: isEn ? 'Filter province by name, code or country (e.g. EU-0120)...' : 'Filtrer une province par nom, code ou pays (ex: EU-0120)...', value: provSearch, onChange: (e) => setProvSearch(e.target.value), style: inp }),
-h('svg', {
-viewBox: zoomBox.x + ' ' + zoomBox.y + ' ' + zoomBox.w + ' ' + zoomBox.h,
-style: { width: '100%', height: '420px', background: '#0c4a6e', borderRadius: '8px', border: '2px solid #38bdf8', display: 'block', marginBottom: '12px' }
-},
-SEAS.map((s) =>
-h('text', { key: s.name_fr, x: s.x, y: s.y, fill: '#7dd3fc', fontSize: mapZoom === 'WORLD' ? '2.0' : '1.1', fontStyle: 'italic', opacity: 0.85 }, isEn ? s.name_en : s.name_fr)
-),
-CONTINENTS.map((c) =>
-h('polygon', {
-key: c.id,
-points: c.poly.map((pt) => pt[0] + ',' + pt[1]).join(' '),
-fill: '#1e293b',
-stroke: '#38bdf8',
-strokeWidth: '0.25',
-opacity: 0.55
-})
-),
-visibleMapProvs.map((p) => {
-const ownerInfo = ownedProvMap[p.name];
-const isSel = !ownerInfo && selectedProvs.includes(p.name);
-const dispName = isEn ? p.name_en : p.name;
-const fillCol = ownerInfo ? ownerInfo.color : (isSel ? '#f43f5e' : p.color);
-const titleTxt = ownerInfo
-? (dispName + ' (' + p.id + ') — ' + (isEn ? 'Owned by ' : 'Appartient à ') + ownerInfo.countryName + (isEn ? ' (Locked)' : ' (Verrouillé)'))
-: (dispName + ' (' + p.id + ') — ' + (isEn ? 'Click to select' : 'Cliquer pour sélectionner'));
-return h('rect', {
-key: p.id,
-x: p.x,
-y: p.y,
-width: p.w,
-height: p.h,
-fill: fillCol,
-stroke: ownerInfo ? '#ffffff' : (isSel ? '#ffffff' : '#0f172a'),
-strokeWidth: ownerInfo ? '0.12' : (isSel ? '0.16' : '0.07'),
-style: { cursor: ownerInfo ? 'not-allowed' : 'pointer' },
-onClick: () => toggleProvince(p.name)
-}, h('title', null, titleTxt));
-}),
-countryCapitals.map((cap) =>
-h('g', { key: cap.countryName + '_cap', style: { pointerEvents: 'none' } },
-h('circle', { cx: cap.x, cy: cap.y, r: mapZoom === 'WORLD' ? '0.65' : '0.35', fill: '#fbbf24', stroke: '#000', strokeWidth: '0.15' }),
-h('text', {
-x: cap.x,
-y: cap.y - (mapZoom === 'WORLD' ? 0.95 : 0.55),
-textAnchor: 'middle',
-fill: '#fef08a',
-stroke: '#020617',
-strokeWidth: mapZoom === 'WORLD' ? '0.22' : '0.12',
-paintOrder: 'stroke',
-fontSize: mapZoom === 'WORLD' ? '1.6' : '0.95',
-fontWeight: 'bold'
-}, '★ ' + cap.capitalName)
-)
-)
-),
-selectedProvs.length > 0 && h('div', { style: { ...box, borderColor: '#f43f5e' } },
-h('strong', null, (isEn ? 'Selected provinces (' : 'Provinces choisies (') + selectedProvs.length + ') : '),
-selectedProvs.join(', '),
-h('div', { style: { marginTop: '8px' } },
-h('button', { onClick: () => setTab('accueil'), style: btn('#16a34a') }, isEn ? 'Confirm these provinces in my request ➔' : 'Valider ces provinces dans ma demande ➔')
-)
-)
-),
+      tab === 'carte' && h(WorldMap, { allProvinces, countries, ownedProvMap, countryCapitals, selectedProvs, toggleProvince, setTab, isEn, box, inp, btn }),
 tab === 'pays' && current && h('div', null,
 h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' } },
 h('h2', { style: { margin: 0, display: 'flex', alignItems: 'center', gap: '8px' } },
