@@ -1596,8 +1596,10 @@ h('p', { style: { margin: '6px 0 0' } }, m.text)
               h('span', { style: { color: '#fde68a' } }, isEn ? '100 = Revolution & Forced Elections!' : '100 = Révolution & Élections forcées !')
             ),
             h('div', { style: { width: '100%', height: '10px', background: '#1e293b', borderRadius: '5px', overflow: 'hidden' } },
+            h('div', { style: { width: '100%', height: '10px', background: '#1e293b', borderRadius: '5px', overflow: 'hidden' } },
               h('div', { style: { width: (current.active_war.collapse_score || 0) + '%', height: '100%', background: '#f59e0b' } })
             )
+          )
           )
         ),
 
