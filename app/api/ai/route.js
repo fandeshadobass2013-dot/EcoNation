@@ -128,9 +128,12 @@ const pastNews = Array.isArray(payload.past_headlines) && payload.past_headlines
 : 'Première édition.';
 const reformsSummary = (payload.reforms || []).slice(-6).map((r) => r.title_fr);
 const delList = (payload.deleted_countries || []).slice(-3).map((d) => d.name + ': ' + d.excerpt_fr);
-const prompt = 'Rédaction IA EcoNation (' + payload.game_month + '). Journal officiel de "' + c.name + '" (Capitale : ' + (c.capital || 'Capitale') + '). ' +
-'Stats : Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Solde ' + (-deficit) + ' Mds $, Stabilité ' + c.stability + '%, Bourse ' + (c.stock_index || 1000) + ' pts. ' +
-'Réformes récentes : ' + JSON.stringify(reformsSummary) + '. Nations disparues : ' + JSON.stringify(delList) + '. Titres précédents : ' + pastNews + '. ' +
+      const w = payload.world || {};
+      const marketAlert = w.bubble_active ? 'BULLE SPÉCULATIVE MONDIALE EN COURS (les bourses explosent).' : (w.crisis_active ? 'KRACH FINANCIER MONDIAL EN COURS (éclatement de la bulle, récession et panique boursière).' : 'Marchés stables.');
+      const prompt = 'Rédaction IA EcoNation (' + payload.game_month + '). Journal officiel de "' + c.name + '" (Capitale : ' + (c.capital || 'Capitale') + '). ' +
+        'Stats : Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Solde ' + (-deficit) + ' Mds $, Stabilité ' + c.stability + '%, Bourse ' + (c.stock_index || 1000) + ' pts. ' +
+        'Événement financier mondial à traiter en UNE : ' + marketAlert + ' ' +
+        'Réformes récentes : ' + JSON.stringify(reformsSummary) + '. Nations disparues : ' + JSON.stringify(delList) + '. Titres précédents : ' + pastNews + '. ' +
 'Réponds UNIQUEMENT en JSON valide : ' +
 '{"headline_fr": "Gros titre du jour", "headline_en": "Daily headline", "domestic_page_fr": "Article national (5 phrases)", "domestic_page_en": "Domestic article (5 sentences)", "world_page_fr": "Actualité mondiale et bourses (4 phrases)", "world_page_en": "World news and markets (4 sentences)"}';
 return NextResponse.json(await askGemini(ai, prompt));
