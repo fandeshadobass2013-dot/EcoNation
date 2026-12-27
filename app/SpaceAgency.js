@@ -11,7 +11,7 @@ const SPACE_TIERS = [
     title_en: 'Tier 1: Sovereign Satellite Constellation',
     desc_fr: 'Télécoms, GPS et renseignement orbital (+15% efficacité en guerre). Bonus achèvement : +0,25% Croissance, -0,20% Inflation, +3% Bourse.',
     desc_en: 'Telecoms, GPS & orbital intel (+15% war efficiency). Completion bonus: +0.25% Growth, -0.20% Inflation, +3% Stock Market.',
-    req_space_budget: 8,
+    req_space_budget: 6,
     launch_cost: 10,
     real_days: 1,
     growth_bonus: 0.25,
