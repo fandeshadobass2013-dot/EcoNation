@@ -94,7 +94,7 @@ export default function SpaceAgency({
   if (!current) return null;
 
   // Budget spatial actuel issu de la réforme REF-069 (Agence spatiale nationale)
-  const spaceBudget = current.reform_levels?.['REF-069'] ?? 5;
+ const spaceBudget = current.reform_levels?.['REF-065'] ?? 5;
   const completedTier = current.space_tier || 0;
   const activeProject = current.space_project || null;
 
