@@ -39,8 +39,8 @@ function pointInPoly(x, y, poly) {
 
 export function generateWorldMap24k() {
   const provinces = [];
-const stepX = 0.59;
-const stepY = 0.59;
+const stepX = 0.72;
+const stepY = 0.72;
   const counters = {};
   CONTINENTS.forEach((c) => { counters[c.id] = 0; });
 
