@@ -37,7 +37,15 @@ export async function POST(req) {
     const ai = new GoogleGenAI({ apiKey });
     const { action, payload } = await req.json();
 
-    if (action === 'generate_country') {
+   if (action === 'verify_admin') {
+  const secret = process.env.ADMIN_PASSWORD || 'codeeconation';
+  if ((payload?.code || '').trim().toLowerCase() === secret.trim().toLowerCase()) {
+    return NextResponse.json({ ok: true });
+  }
+  return NextResponse.json({ ok: false, error: 'Code admin incorrect.' }, { status: 401 });
+}
+
+if (action === 'generate_country') {
       const prompt = 'Tu es le moteur IA d EcoNation. Un admin approuve ce pays : ' +
         'Nom : ' + payload.country_name + ' | Capitale : ' + (payload.capital || 'Capitale') + ' | Régime : ' + payload.regime + ' | PIB demandé : ' + payload.requested_gdp +
         ' | Langue : ' + payload.official_language + ' | Provinces (' + payload.requested_provinces.length + ') : ' + payload.requested_provinces.slice(0, 15).join(', ') +
