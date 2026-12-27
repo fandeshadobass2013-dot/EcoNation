@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 async function askGemini(ai, prompt) {
-  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+ const models = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-2.5-flash-lite'];
   let firstErr;
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
