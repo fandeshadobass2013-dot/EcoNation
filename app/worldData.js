@@ -380,3 +380,176 @@ export const POLITICAL_REFORMS = [
     auth_delta: -100
   }
 ];
+export const WAR_REFORMS = [
+  {
+    id: 'WAR-01',
+    title_fr: 'Lancer une offensive éclair sur le front',
+    title_en: 'Launch a lightning front offensive',
+    desc_fr: 'Opération militaire majeure : +18 Score Vainqueur, +8 Score Craquage, coût 8 Mds $.',
+    desc_en: 'Major military operation: +18 Winner Score, +8 Collapse Score, cost 8 B $.',
+    rev_delta: 0,
+    spend_delta: 8,
+    winner_delta: 18,
+    collapse_delta: 8,
+    mil_delta: 2,
+    stab_delta: -2
+  },
+  {
+    id: 'WAR-02',
+    title_fr: 'Décréter la mobilisation générale',
+    title_en: 'Declare general mobilization',
+    desc_fr: 'Conscription massive : +22 Score Vainqueur, +15 Score Craquage, +8 Militaire, Stabilité -7, coût 12 Mds $.',
+    desc_en: 'Mass conscription: +22 Winner Score, +15 Collapse Score, +8 Military, Stability -7, cost 12 B $.',
+    rev_delta: 0,
+    spend_delta: 12,
+    winner_delta: 22,
+    collapse_delta: 15,
+    mil_delta: 8,
+    stab_delta: -7
+  },
+  {
+    id: 'WAR-03',
+    title_fr: 'Passer en économie de guerre totale',
+    title_en: 'Switch to total war economy',
+    desc_fr: 'Réquisition industrielle et obligations patriotes : +14 Mds $ recettes, +14 Score Vainqueur, +10 Score Craquage.',
+    desc_en: 'Industrial requisition & war bonds: +14 B $ revenue, +14 Winner Score, +10 Collapse Score.',
+    rev_delta: 14,
+    spend_delta: 4,
+    winner_delta: 14,
+    collapse_delta: 10,
+    mil_delta: 4,
+    stab_delta: -4
+  },
+  {
+    id: 'WAR-04',
+    title_fr: 'Nationaliser les industries d’armement et l’énergie',
+    title_en: 'Nationalize arms & energy industries',
+    desc_fr: 'Saisie des profits stratégiques : +11 Mds $ recettes, +10 Score Vainqueur, +6 Score Craquage, Stabilité -3.',
+    desc_en: 'Seize strategic profits: +11 B $ revenue, +10 Winner Score, +6 Collapse Score, Stability -3.',
+    rev_delta: 11,
+    spend_delta: 2,
+    winner_delta: 10,
+    collapse_delta: 6,
+    mil_delta: 3,
+    stab_delta: -3
+  },
+  {
+    id: 'WAR-05',
+    title_fr: 'Campagne de propagande et union sacrée',
+    title_en: 'Propaganda campaign & national unity',
+    desc_fr: 'Soutient le moral civil : -14 Score Craquage, Stabilité +6, coût 3 Mds $.',
+    desc_en: 'Boosts civilian morale: -14 Collapse Score, Stability +6, cost 3 B $.',
+    rev_delta: 0,
+    spend_delta: 3,
+    winner_delta: 3,
+    collapse_delta: -14,
+    mil_delta: 0,
+    stab_delta: 6
+  },
+  {
+    id: 'WAR-06',
+    title_fr: 'Rationnement alimentaire et contrôle des prix',
+    title_en: 'Food rationing & wartime price controls',
+    desc_fr: 'Freine l’inflation de guerre : -10 Score Craquage, +4 Mds $ économies, Stabilité -4.',
+    desc_en: 'Curbs wartime inflation: -10 Collapse Score, +4 B $ savings, Stability -4.',
+    rev_delta: 0,
+    spend_delta: -4,
+    winner_delta: 2,
+    collapse_delta: -10,
+    mil_delta: 0,
+    stab_delta: -4
+  },
+  {
+    id: 'WAR-07',
+    title_fr: 'Opération de cyber-sabotage des infrastructures ennemies',
+    title_en: 'Cyber-sabotage of enemy infrastructure',
+    desc_fr: 'Paralyse la logistique adverse : +13 Score Vainqueur, +3 Score Craquage, coût 4 Mds $.',
+    desc_en: 'Paralyzes enemy logistics: +13 Winner Score, +3 Collapse Score, cost 4 B $.',
+    rev_delta: 0,
+    spend_delta: 4,
+    winner_delta: 13,
+    collapse_delta: 3,
+    mil_delta: 2,
+    stab_delta: 0
+  },
+  {
+    id: 'WAR-08',
+    title_fr: 'Blocus naval et aérien des routes commerciales',
+    title_en: 'Naval & air blockade of trade routes',
+    desc_fr: 'Asphyxie l’adversaire : +16 Score Vainqueur, +7 Score Craquage, coût 6 Mds $.',
+    desc_en: 'Chokes enemy supply: +16 Winner Score, +7 Collapse Score, cost 6 B $.',
+    rev_delta: 0,
+    spend_delta: 6,
+    winner_delta: 16,
+    collapse_delta: 7,
+    mil_delta: 3,
+    stab_delta: -1
+  },
+  {
+    id: 'WAR-09',
+    title_fr: 'Émettre des emprunts nationaux de la Défense',
+    title_en: 'Issue National Defense War Bonds',
+    desc_fr: 'Mobilise l’épargne citoyenne : +16 Mds $ recettes immédiates, -6 Score Craquage, +5 Score Vainqueur.',
+    desc_en: 'Mobilizes citizen savings: +16 B $ immediate revenue, -6 Collapse Score, +5 Winner Score.',
+    rev_delta: 16,
+    spend_delta: 1,
+    winner_delta: 5,
+    collapse_delta: -6,
+    mil_delta: 1,
+    stab_delta: 2
+  },
+  {
+    id: 'WAR-10',
+    title_fr: 'Déployer les forces spéciales derrière les lignes',
+    title_en: 'Deploy special forces behind enemy lines',
+    desc_fr: 'Frappes chirurgicales : +15 Score Vainqueur, +4 Score Craquage, coût 5 Mds $.',
+    desc_en: 'Surgical strikes: +15 Winner Score, +4 Collapse Score, cost 5 B $.',
+    rev_delta: 0,
+    spend_delta: 5,
+    winner_delta: 15,
+    collapse_delta: 4,
+    mil_delta: 3,
+    stab_delta: 1
+  },
+  {
+    id: 'WAR-11',
+    title_fr: 'Aide d’urgence aux familles et blessés de guerre',
+    title_en: 'Emergency relief for war families & wounded',
+    desc_fr: 'Apaise la colère sociale : -18 Score Craquage, Stabilité +8, coût 7 Mds $.',
+    desc_en: 'Calms social anger: -18 Collapse Score, Stability +8, cost 7 B $.',
+    rev_delta: 0,
+    spend_delta: 7,
+    winner_delta: 0,
+    collapse_delta: -18,
+    mil_delta: 0,
+    stab_delta: 8
+  },
+  {
+    id: 'WAR-12',
+    title_fr: 'Assaut généralisé sur les positions stratégiques',
+    title_en: 'All-out assault on strategic positions',
+    desc_fr: 'Tout pour la victoire : +28 Score Vainqueur, +18 Score Craquage, Stabilité -6, coût 15 Mds $.',
+    desc_en: 'All-in for victory: +28 Winner Score, +18 Collapse Score, Stability -6, cost 15 B $.',
+    rev_delta: 0,
+    spend_delta: 15,
+    winner_delta: 28,
+    collapse_delta: 18,
+    mil_delta: 5,
+    stab_delta: -6
+  }
+];
+
+export const PEACE_TERMS = [
+  {
+    id: 'PEACE-ANNEX',
+    title_fr: 'Annexion territoriale (Cession de provinces)',
+    title_en: 'Territorial Annexation (Province Cession)',
+    desc_fr: 'Prend jusqu’à 4 provinces adverses (plafonné à 2 max si l’adversaire possède moins de 6 provinces).'
+  },
+  {
+    id: 'PEACE-REPARATIONS',
+    title_fr: 'Réparations de guerre (3 vrais mois)',
+    title_en: 'War Reparations (3 real months)',
+    desc_fr: 'L’adversaire vous verse jusqu’à 10 Mds $/mois pendant 3 vrais mois (baisse votre déficit, creuse le sien).'
+  }
+];
