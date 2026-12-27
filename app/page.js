@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_REFORMS, POLITICAL_REFORMS, WAR_REFORMS } from './worldData' ;
 import WarHQ from './WarHQ';
 import WorldMap from './WorldMap';
+import SpaceAgency from './SpaceAgency';
 const h = React.createElement;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_WEEK_MS = 7 * ONE_DAY_MS;
@@ -1420,6 +1421,7 @@ h('button', { onClick: () => setSubTab('messages'), style: btn(subTab === 'messa
   h('button', { onClick: () => setSubTab('guerre'), style: btn(subTab === 'guerre' ? '#dc2626' : '#7f1d1d') },
   current.active_war ? (isEn ? '⚔️ WAR IN PROGRESS!' : '⚔️ GUERRE EN COURS !') : (isEn ? '⚔️ War & Conquests' : '⚔️ Guerre & Conquêtes')
 ),
+  h('button', { onClick: () => setSubTab('spatial'), style: btn(subTab === 'spatial' ? '#4f46e5' : '#334155') }, isEn ? '🚀 Space Agency' : '🚀 Spatial'),
 ),
 subTab === 'reformes' && h('div', null,
 h('div', { style: { ...box, borderColor: '#16a34a' } },
@@ -1600,6 +1602,7 @@ h('p', { style: { margin: '6px 0 0' } }, m.text)
 )
 ),
 subTab === 'guerre' && h(WarHQ, { current, countries, activeIdx, setCountries, setSubTab, triggerElections, isEn, loading, setLoading, box, inp, btn }),
+      subTab === 'spatial' && h(SpaceAgency, { current, countries, activeIdx, setCountries, isEn, loading, setLoading, box, inp, btn }),
 tab === 'bourse' && current && h('div', null,
 h('h2', { style: { color: '#fbbf24', marginTop: 0 } },
 (isEn ? '🏛️ ' + (current.capital || current.name) + ' Stock Exchange (' + current.name + ')' : '🏛️ Bourse de ' + (current.capital || current.name) + ' (' + current.name + ')')
