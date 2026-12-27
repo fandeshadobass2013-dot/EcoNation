@@ -861,8 +861,6 @@ alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
 }
 setLoading(false);
 };
-
-  };
 const applyPoliticalReform = (pRef) => {
     if (!current) return;
     const enacted = current.enacted_pol_reforms || [];
