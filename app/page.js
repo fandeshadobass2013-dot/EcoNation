@@ -1,7 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
-import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_REFORMS, POLITICAL_REFORMS } from './worldData';
-
+import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_REFORMS, POLITICAL_REFORMS, WAR_REFORMS } from './worldData';
 const h = React.createElement;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_WEEK_MS = 7 * ONE_DAY_MS;
@@ -188,6 +187,9 @@ export default function EcoNationApp() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tariffTarget, setTariffTarget] = useState('');
   const [tariffRateInput, setTariffRateInput] = useState(5);
+  const [warTarget, setWarTarget] = useState('');
+  const [annexCount, setAnnexCount] = useState(2);
+  const [reparationAmount, setReparationAmount] = useState(10);
 
   useEffect(() => {
 const tick = () => setRealTime(new Date().toLocaleString(isEn ? 'en-US' : 'fr-FR', { dateStyle: 'full', timeStyle: 'short' }));
@@ -848,6 +850,127 @@ alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
 }
 setLoading(false);
 };
+  const declareWar = (targetName) => {
+    if (!current || !targetName || targetName === current.name) return;
+    if (current.active_war) {
+      alert(isEn ? 'You are already at war!' : 'Vous êtes déjà en guerre !');
+      return;
+    }
+    setCountries(countries.map((c) => {
+      if (c.name === current.name) {
+        return { ...c, active_war: { enemy: targetName, winner_score: 10, collapse_score: 5, victory_unlocked: false } };
+      }
+      if (c.name === targetName && !c.active_war) {
+        return { ...c, active_war: { enemy: current.name, winner_score: 10, collapse_score: 5, victory_unlocked: false } };
+      }
+      return c;
+    }));
+    setSubTab('guerre');
+  };
+
+  const enactWarReform = async (wRef) => {
+    if (!current || !current.active_war) return;
+    const war = current.active_war;
+    const enemy = countries.find((c) => c.name === war.enemy);
+    const enemyMil = enemy ? (enemy.military_power || 50) : 50;
+    const myMil = current.military_power || 50;
+
+    let extraCollapse = 0;
+    if (current.gdp_growth < 0.5) extraCollapse += 4;
+    if ((current.budget_revenue - current.budget_spending) < -15) extraCollapse += 5;
+    if (enemyMil - myMil > 10) extraCollapse += Math.round((enemyMil - myMil) * 0.4);
+    if (current.inflation > 5) extraCollapse += 4;
+    if ((current.stability ?? 70) < 40) extraCollapse += 5;
+
+    const newRev = Math.max(10, Number(((current.budget_revenue || 160) + wRef.rev_delta).toFixed(1)));
+    const newSpend = Math.max(10, Number(((current.budget_spending || 168) + wRef.spend_delta).toFixed(1)));
+    const newStab = Math.min(100, Math.max(0, Math.round((current.stability ?? 60) + wRef.stab_delta)));
+    const newMil = Math.min(100, Math.max(1, (current.military_power || 50) + wRef.mil_delta));
+
+    let nextWinner = Math.min(100, Math.max(0, (war.winner_score || 0) + wRef.winner_delta));
+    let nextCollapse = Math.min(100, Math.max(0, (war.collapse_score || 0) + wRef.collapse_delta + extraCollapse));
+
+    if (nextCollapse >= 100) {
+      nextCollapse = 0;
+      nextWinner = Math.max(0, nextWinner - 35);
+      setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+        ...c,
+        budget_revenue: newRev,
+        budget_spending: newSpend,
+        stability: Math.max(10, newStab - 12),
+        military_power: newMil,
+        last_election_ms: 0,
+        active_war: { ...war, winner_score: nextWinner, collapse_score: 0 }
+      }));
+      alert(isEn
+        ? '🔥 COLLAPSE SCORE AT 100%! Popular revolution erupted! Your Winner Score dropped by -35 pts and general elections are triggered immediately!'
+        : '🔥 SCORE DE CRAQUAGE À 100% ! Une révolution éclate dans le pays ! Votre Score de Vainqueur chute de -35 pts et de nouvelles élections sont déclenchées immédiatement !');
+      setTimeout(() => triggerElections(), 300);
+      return;
+    }
+
+    const wonNow = nextWinner >= 100;
+    setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+      ...c,
+      budget_revenue: newRev,
+      budget_spending: newSpend,
+      stability: newStab,
+      military_power: newMil,
+      active_war: { ...war, winner_score: nextWinner, collapse_score: nextCollapse, victory_unlocked: wonNow }
+    }));
+
+    if (wonNow) {
+      alert(isEn
+        ? '🏆 WINNER SCORE AT 100%! You won the war! Impose your peace terms now (annex provinces or war reparations).'
+        : '🏆 SCORE DE VAINQUEUR À 100% ! Vous avez remporté la guerre ! Imposez vos conditions de paix maintenant (annexion de provinces ou réparations).');
+    }
+  };
+
+  const enforcePeaceTreaty = (mode) => {
+    if (!current || !current.active_war || !current.active_war.victory_unlocked) return;
+    const enemyName = current.active_war.enemy;
+    const enemy = countries.find((c) => c.name === enemyName);
+    if (!enemy) return;
+
+    const enemyProvs = enemy.provinces || [];
+    const maxAnnex = enemyProvs.length < 6 ? 2 : 4;
+    const takeCount = mode === 'ANNEX' ? Math.min(maxAnnex, Math.max(1, Number(annexCount)), enemyProvs.length) : 0;
+    const takenProvs = enemyProvs.slice(0, takeCount);
+    const repVal = mode === 'REPARATIONS' ? Math.min(10, Math.max(1, Number(reparationAmount))) : 0;
+    const threeMonthsMs = Date.now() + 90 * ONE_DAY_MS;
+
+    setCountries(countries.map((c) => {
+      if (c.name === current.name) {
+        const nextReps = repVal > 0
+          ? [...(c.war_reparations || []), { payer: enemyName, receiver: current.name, amount: repVal, expiresAt: threeMonthsMs }]
+          : (c.war_reparations || []);
+        return {
+          ...c,
+          provinces: [...(c.provinces || []), ...takenProvs],
+          war_reparations: nextReps,
+          active_war: null
+        };
+      }
+      if (c.name === enemyName) {
+        const nextReps = repVal > 0
+          ? [...(c.war_reparations || []), { payer: enemyName, receiver: current.name, amount: repVal, expiresAt: threeMonthsMs }]
+          : (c.war_reparations || []);
+        return {
+          ...c,
+          provinces: (c.provinces || []).filter((p) => !takenProvs.includes(p)),
+          war_reparations: nextReps,
+          active_war: null
+        };
+      }
+      return c;
+    }));
+
+    alert(mode === 'ANNEX'
+      ? (isEn ? ('🏳️ Peace signed! You annexed ' + takenProvs.length + ' province(s) from ' + enemyName + '!') : ('🏳️ Paix signée ! Vous avez annexé ' + takenProvs.length + ' province(s) à ' + enemyName + ' !'))
+      : (isEn ? ('🏳️ Peace signed! ' + enemyName + ' will pay you ' + repVal + ' B $/month for 3 real months!') : ('🏳️ Paix signée ! ' + enemyName + ' vous versera ' + repVal + ' Mds $/mois pendant 3 vrais mois !'))
+    );
+    setSubTab('reformes');
+  };
 const applyPoliticalReform = (pRef) => {
     if (!current) return;
     const enacted = current.enacted_pol_reforms || [];
@@ -1243,7 +1366,10 @@ h('div', { style: { marginBottom: '12px' } },
 h('button', { onClick: () => setSubTab('reformes'), style: btn(subTab === 'reformes' ? '#16a34a' : '#334155') }, (isEn ? 'Reforms & Sliders (' : 'Réformes & Curseurs (') + REFORMS_200.length + ')'),
 h('button', { onClick: () => setSubTab('politique'), style: btn(subTab === 'politique' ? '#9333ea' : '#334155') }, isEn ? '🗳️ Regime & Elections' : '🗳️ Régime & Élections'),
 h('button', { onClick: () => setSubTab('missions'), style: btn(subTab === 'missions' ? '#ea580c' : '#334155') }, isEn ? 'Special Missions' : 'Missions Spéciales'),
-h('button', { onClick: () => setSubTab('messages'), style: btn(subTab === 'messages' ? '#2563eb' : '#334155') }, isEn ? 'Diplomacy' : 'Diplomatie')
+h('button', { onClick: () => setSubTab('messages'), style: btn(subTab === 'messages' ? '#2563eb' : '#334155') }, isEn ? 'Diplomacy' : 'Diplomatie'),
+  h('button', { onClick: () => setSubTab('guerre'), style: btn(subTab === 'guerre' ? '#dc2626' : '#7f1d1d') },
+  current.active_war ? (isEn ? '⚔️ WAR IN PROGRESS!' : '⚔️ GUERRE EN COURS !') : (isEn ? '⚔️ War & Conquests' : '⚔️ Guerre & Conquêtes')
+),
 ),
 subTab === 'reformes' && h('div', null,
 h('div', { style: { ...box, borderColor: '#16a34a' } },
@@ -1422,6 +1548,109 @@ h('p', { style: { margin: '6px 0 0' } }, m.text)
 )
 ))
 )
+),
+      subTab === 'guerre' && h('div', null,
+  !current.active_war
+    ? h('div', { style: { ...box, borderColor: '#dc2626' } },
+        h('h3', { style: { marginTop: 0, color: '#f87171' } }, isEn ? '⚔️ Declare War & Invade a Country' : '⚔️ Déclarer la Guerre & Envahir un Pays'),
+        h('p', { style: { fontSize: '13px', color: '#cbd5e1' } },
+          isEn
+            ? 'Invading a country unlocks 12 War Reforms and two gauges: Winner Score (reach 100 to annex provinces or demand 3-month war reparations) vs Collapse Score (at 100, a revolution erupts and forces immediate elections!).'
+            : 'Envahir un pays débloque 12 Réformes de Guerre et deux jauges : le Score de Vainqueur (atteignez 100 pour annexer des provinces ou exiger des réparations sur 3 vrais mois) et le Score de Craquage (à 100, révolution immédiate et élections forcées !).'
+        ),
+        countries.length <= 1
+          ? h('p', { style: { color: '#fbbf24' } }, isEn ? 'At least 2 countries must exist on the map to start a war.' : 'Il faut au moins 2 pays sur la carte pour lancer une invasion.')
+          : h('div', null,
+              h('select', {
+                value: warTarget || countries.find((c) => c.name !== current.name)?.name || '',
+                onChange: (e) => setWarTarget(e.target.value),
+                style: inp
+              },
+                countries.filter((c) => c.name !== current.name).map((c) =>
+                  h('option', { key: c.name, value: c.name }, c.name + ' (Militaire : ' + (c.military_power || 50) + '/100 • ' + (c.provinces?.length || 0) + ' prov.)')
+                )
+              ),
+              h('button', {
+                onClick: () => declareWar(warTarget || countries.find((c) => c.name !== current.name)?.name),
+                style: btn('#dc2626')
+              }, isEn ? '⚔️ Launch Invasion Now' : '⚔️ Lancer l’invasion maintenant')
+            )
+      )
+    : h('div', null,
+        h('div', { style: { ...box, borderColor: '#ef4444', background: '#450a0a' } },
+          h('h3', { style: { marginTop: 0, color: '#fca5a5' } },
+            (isEn ? '⚔️ WAR AGAINST: ' : '⚔️ GUERRE CONTRE : ') + current.active_war.enemy
+          ),
+          h('div', { style: { marginBottom: '10px' } },
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px' } },
+              h('strong', { style: { color: '#4ade80' } }, (isEn ? '🏆 Winner Score: ' : '🏆 Score de Vainqueur : ') + (current.active_war.winner_score || 0) + ' / 100'),
+              h('span', { style: { color: '#bbf7d0' } }, isEn ? '100 = Victory & Peace Treaty' : '100 = Victoire & Traité de Paix')
+            ),
+            h('div', { style: { width: '100%', height: '10px', background: '#1e293b', borderRadius: '5px', overflow: 'hidden' } },
+              h('div', { style: { width: (current.active_war.winner_score || 0) + '%', height: '100%', background: '#22c55e' } })
+            )
+          ),
+          h('div', null,
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px' } },
+              h('strong', { style: { color: '#fbbf24' } }, (isEn ? '💥 Collapse Score: ' : '💥 Score de Craquage : ') + (current.active_war.collapse_score || 0) + ' / 100'),
+              h('span', { style: { color: '#fde68a' } }, isEn ? '100 = Revolution & Forced Elections!' : '100 = Révolution & Élections forcées !')
+            ),
+            h('div', { style: { width: '100%', height: '10px', background: '#1e293b', borderRadius: '5px', overflow: 'hidden' } },
+              h('div', { style: { width: (current.active_war.collapse_score || 0) + '%', height: '100%', background: '#f59e0b' } })
+            )
+          )
+        ),
+
+        current.active_war.victory_unlocked && h('div', { style: { ...box, borderColor: '#22c55e', background: '#052e16' } },
+          h('h3', { style: { marginTop: 0, color: '#4ade80' } }, isEn ? '🏆 TOTAL VICTORY — Impose Your Peace Terms!' : '🏆 VICTOIRE TOTALE — Imposez vos conditions de paix !'),
+          (() => {
+            const enemyObj = countries.find((c) => c.name === current.active_war.enemy);
+            const eProvLen = enemyObj?.provinces?.length || 0;
+            const maxAllowed = eProvLen < 6 ? 2 : 4;
+            return h('div', null,
+              h('div', { style: { marginBottom: '12px', paddingBottom: '10px', borderBottom: '1px solid #14532d' } },
+                h('strong', { style: { display: 'block', marginBottom: '6px' } },
+                  (isEn ? 'Option 1 — Annex Provinces (Max ' : 'Option 1 — Annexion de provinces (Max ') + maxAllowed + (eProvLen < 6 ? ' car adversaire < 6 prov.) :' : ' prov.) :')
+                ),
+                h('input', {
+                  type: 'number',
+                  min: 1,
+                  max: maxAllowed,
+                  value: Math.min(annexCount, maxAllowed),
+                  onChange: (e) => setAnnexCount(Number(e.target.value)),
+                  style: { ...inp, width: '100px', display: 'inline-block', marginRight: '8px' }
+                }),
+                h('button', { onClick: () => enforcePeaceTreaty('ANNEX'), style: btn('#16a34a') }, isEn ? 'Annex Provinces & End War' : 'Annexer ces provinces & Signer la paix')
+              ),
+              h('div', null,
+                h('strong', { style: { display: 'block', marginBottom: '6px' } },
+                  isEn ? 'Option 2 — War Reparations (Max 10 B $/month for 3 real months):' : 'Option 2 — Réparations de guerre (Max 10 Mds $/mois pendant 3 vrais mois) :'
+                ),
+                h('input', {
+                  type: 'number',
+                  min: 1,
+                  max: 10,
+                  value: reparationAmount,
+                  onChange: (e) => setReparationAmount(Number(e.target.value)),
+                  style: { ...inp, width: '100px', display: 'inline-block', marginRight: '8px' }
+                }),
+                h('button', { onClick: () => enforcePeaceTreaty('REPARATIONS'), style: btn('#0284c7') }, isEn ? 'Impose Reparations (3 Real Months)' : 'Exiger les réparations (3 vrais mois)')
+              )
+            );
+          })()
+        ),
+
+        h('h3', { style: { color: '#f87171' } }, isEn ? '🎖️ War Reforms Panel (12 Measures)' : '🎖️ Panel des Réformes de Guerre (12 Mesures)'),
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px' } },
+          WAR_REFORMS.map((wRef) =>
+            h('div', { key: wRef.id, style: { ...box, borderColor: '#dc2626', marginBottom: 0 } },
+              h('strong', { style: { color: '#fca5a5', display: 'block', marginBottom: '4px' } }, isEn ? wRef.title_en : wRef.title_fr),
+              h('p', { style: { fontSize: '12px', color: '#e2e8f0', margin: '0 0 8px' } }, isEn ? wRef.desc_en : wRef.desc_fr),
+              h('button', { onClick: () => enactWarReform(wRef), style: btn('#dc2626') }, isEn ? 'Enact War Measure' : 'Appliquer cette mesure')
+            )
+          )
+        )
+      )
 ),
 tab === 'bourse' && current && h('div', null,
 h('h2', { style: { color: '#fbbf24', marginTop: 0 } },
