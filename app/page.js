@@ -113,12 +113,16 @@ function calcRealisticBondRate(worldRate, gdpGrowth, deficitPct, debtGdp) {
   return Math.max(0.5, Math.min(18, Number((worldRate + spread).toFixed(2))));
 }
 
-function LineChart({ title, unit, data, dataKey, color, isEn, zeroLine }) {
+function LineChart({ title, unit, data, worldData, dataKey, color, isEn, zeroLine }) {
   if (!data || data.length === 0) return null;
   const pts = data.slice(-30);
+  const wPts = (worldData || []).slice(-30);
   const vals = pts.map((d) => Number(d[dataKey] ?? 0));
-  let minV = Math.min(...vals);
-  let maxV = Math.max(...vals);
+  const wVals = wPts.map((d) => Number(d[dataKey] ?? 0));
+  const allVals = [...vals, ...wVals];
+
+  let minV = Math.min(...allVals);
+  let maxV = Math.max(...allVals);
   if (zeroLine) {
     minV = Math.min(minV, 0);
     maxV = Math.max(maxV, 0);
@@ -132,27 +136,33 @@ function LineChart({ title, unit, data, dataKey, color, isEn, zeroLine }) {
   maxV += pad;
 
   const W = 500;
-  const H = 150;
-  const toX = (i) => (pts.length === 1 ? W / 2 : 36 + (i / (pts.length - 1)) * (W - 52));
+  const H = 155;
+  const toX = (i, len) => (len <= 1 ? W / 2 : 36 + (i / (len - 1)) * (W - 52));
   const toY = (v) => H - 22 - ((v - minV) / (maxV - minV)) * (H - 38);
 
-  const pathD = pts.map((d, i) => (i === 0 ? 'M ' : 'L ') + toX(i).toFixed(1) + ' ' + toY(Number(d[dataKey] ?? 0)).toFixed(1)).join(' ');
+  const pathD = pts.map((d, i) => (i === 0 ? 'M ' : 'L ') + toX(i, pts.length).toFixed(1) + ' ' + toY(Number(d[dataKey] ?? 0)).toFixed(1)).join(' ');
+  const worldPathD = wPts.length > 0
+    ? wPts.map((d, i) => (i === 0 ? 'M ' : 'L ') + toX(i, wPts.length).toFixed(1) + ' ' + toY(Number(d[dataKey] ?? 0)).toFixed(1)).join(' ')
+    : '';
+
   const latest = vals[vals.length - 1];
+  const worldLatest = wVals.length > 0 ? wVals[wVals.length - 1] : null;
   const first = vals[0];
   const delta = Number((latest - first).toFixed(2));
 
   return h('div', { style: { background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '12px' } },
-    h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } },
+    h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '6px' } },
       h('strong', { style: { color } }, title),
-      h('span', { style: { fontSize: '13px', color: '#e2e8f0' } },
-        (isEn ? 'Current: ' : 'Actuel : '),
-        h('strong', null, latest + ' ' + unit),
+      h('span', { style: { fontSize: '12px', color: '#e2e8f0' } },
+        (isEn ? 'You: ' : 'Vous : '),
+        h('strong', { style: { color } }, latest + ' ' + unit),
         ' (',
         h('span', { style: { color: delta >= 0 ? '#4ade80' : '#f87171' } }, (delta >= 0 ? '+' : '') + delta + ' ' + unit),
-        ')'
+        ')',
+        worldLatest !== null && (' • ' + (isEn ? '🌍 World Avg: ' : '🌍 Moy. Monde : ') + worldLatest + ' ' + unit)
       )
     ),
-    h('svg', { viewBox: '0 0 ' + W + ' ' + H, style: { width: '100%', height: '150px', display: 'block', background: '#020617', borderRadius: '6px' } },
+    h('svg', { viewBox: '0 0 ' + W + ' ' + H, style: { width: '100%', height: '155px', display: 'block', background: '#020617', borderRadius: '6px' } },
       zeroLine && h('line', { x1: 36, y1: toY(0), x2: W - 16, y2: toY(0), stroke: '#475569', strokeDasharray: '4 4', strokeWidth: '1' }),
       h('line', { x1: 36, y1: 14, x2: 36, y2: H - 22, stroke: '#334155', strokeWidth: '1' }),
       h('line', { x1: 36, y1: H - 22, x2: W - 16, y2: H - 22, stroke: '#334155', strokeWidth: '1' }),
@@ -160,16 +170,16 @@ function LineChart({ title, unit, data, dataKey, color, isEn, zeroLine }) {
       h('text', { x: 4, y: H - 22, fill: '#94a3b8', fontSize: '10' }, minV.toFixed(1)),
       h('text', { x: 36, y: H - 6, fill: '#94a3b8', fontSize: '10' }, pts[0].label),
       pts.length > 1 && h('text', { x: W - 75, y: H - 6, fill: '#94a3b8', fontSize: '10' }, pts[pts.length - 1].label),
+      worldPathD && h('path', { d: worldPathD, fill: 'none', stroke: '#e2e8f0', strokeWidth: '2', strokeDasharray: '5 4', opacity: 0.85 }),
       h('path', { d: pathD, fill: 'none', stroke: color, strokeWidth: '2.5', strokeLinecap: 'round', strokeLinejoin: 'round' }),
       pts.map((d, i) =>
-        h('circle', { key: i, cx: toX(i), cy: toY(Number(d[dataKey] ?? 0)), r: 3.5, fill: color },
+        h('circle', { key: i, cx: toX(i, pts.length), cy: toY(Number(d[dataKey] ?? 0)), r: 3.5, fill: color },
           h('title', null, d.label + ' : ' + d[dataKey] + ' ' + unit)
         )
       )
     )
   );
 }
-
 export default function EcoNationApp() {
   const [lang, setLang] = useState('fr');
   const isEn = lang === 'en';
@@ -531,12 +541,13 @@ map.set(r.category_fr, { key: r.category_fr, label: isEn ? r.category_en : r.cat
 return [{ key: 'ALL', label: (isEn ? 'All (' : 'Toutes (') + REFORMS_200.length + ')' }, ...Array.from(map.values())];
 }, [isEn]);
 const calcBudgetImpact = (ref, val) => {
-const prevVal = current?.reform_levels?.[ref.id] ?? ref.defaultValue;
-const diff = val - prevVal;
-const revDelta = Number((diff * ref.revPerUnit).toFixed(1));
-const spendDelta = Number((diff * ref.spendPerUnit).toFixed(1));
-const netDelta = Number((revDelta - spendDelta).toFixed(1));
-return { revDelta, spendDelta, netDelta, diff, prevVal };
+  const prevVal = current?.reform_levels?.[ref.id] ?? ref.defaultValue;
+  const diff = val - prevVal;
+  const gdpScale = Math.max(0.05, (current?.gdp_billions || 450) / 450);
+  const revDelta = Number((diff * ref.revPerUnit * gdpScale).toFixed(2));
+  const spendDelta = Number((diff * ref.spendPerUnit * gdpScale).toFixed(2));
+  const netDelta = Number((revDelta - spendDelta).toFixed(2));
+  return { revDelta, spendDelta, netDelta, diff, prevVal };
 };
 const calcStockImpactFromReform = (ref, diff, netBudgetDelta) => {
 const titleLow = (ref.title_fr || '').toLowerCase();
@@ -1140,6 +1151,36 @@ const applyPoliticalReform = (pRef) => {
   const annualDebtCost = Number(((curDebt / 100) * curGdp * (curBondRate / 100) * curDebtMult).toFixed(1));
   const curStab = current ? (current.stability ?? 70) : 70;
   const curAuth = current ? (current.authoritarian_level || 0) : 0;
+   const worldMacroHistory = useMemo(() => {
+    if (!current || countries.length === 0) return [];
+    const len = (current.macro_history || []).length;
+    const res = [];
+    for (let i = 0; i < len; i++) {
+      let sumG = 0, sumI = 0, sumU = 0, sumD = 0, sumDebt = 0, count = 0;
+      countries.forEach((c) => {
+        const pt = c.macro_history?.[i];
+        if (pt) {
+          sumG += Number(pt.gdp_growth || 0);
+          sumI += Number(pt.inflation || 0);
+          sumU += Number(pt.unemployment || 0);
+          sumD += Number(pt.deficit || 0);
+          sumDebt += Number(pt.debt_gdp || 0);
+          count++;
+        }
+      });
+      if (count > 0) {
+        res.push({
+          label: current.macro_history[i].label,
+          gdp_growth: Number((sumG / count).toFixed(2)),
+          inflation: Number((sumI / count).toFixed(2)),
+          unemployment: Number((sumU / count).toFixed(2)),
+          deficit: Number((sumD / count).toFixed(1)),
+          debt_gdp: Number((sumDebt / count).toFixed(2))
+        });
+      }
+    }
+    return res;
+  }, [countries, current]);
   const previewBudget = calcBudgetImpact(activeReformObj, sliderVal);
   const previewStockPct = calcStockImpactFromReform(activeReformObj, previewBudget.diff, previewBudget.netDelta);
   const minsLeft = Math.floor(dilemmaTimer / 60);
@@ -1627,11 +1668,11 @@ isEn
 ),
 h('button', { onClick: () => runDailyTick(1, true), style: btn('#0284c7') }, isEn ? '⏩ Simulate +1 Day (Test)' : '⏩ Simuler +1 Jour (Test)')
 ),
-h(LineChart, { title: isEn ? '1. GDP Growth (%)' : '1. Croissance du PIB (%)', unit: '%', data: current.macro_history, dataKey: 'gdp_growth', color: '#4ade80', isEn, zeroLine: true }),
-h(LineChart, { title: isEn ? '2. Inflation Rate (%)' : '2. Taux d’Inflation (%)', unit: '%', data: current.macro_history, dataKey: 'inflation', color: '#fb923c', isEn, zeroLine: true }),
-h(LineChart, { title: isEn ? '3. Unemployment Rate (%)' : '3. Taux de Chômage (%)', unit: '%', data: current.macro_history, dataKey: 'unemployment', color: '#38bdf8', isEn, zeroLine: false }),
-h(LineChart, { title: isEn ? '4. Budget Balance / Deficit (B $)' : '4. Solde Budgétaire / Déficit (Mds $)', unit: isEn ? 'B $' : 'Mds $', data: current.macro_history, dataKey: 'deficit', color: '#f43f5e', isEn, zeroLine: true }),
-h(LineChart, { title: isEn ? '5. Debt-to-GDP Ratio (%)' : '5. Ratio Dette / PIB (%)', unit: '%', data: current.macro_history, dataKey: 'debt_gdp', color: '#c084fc', isEn, zeroLine: false })
+h(LineChart, { title: isEn ? '1. GDP Growth (%)' : '1. Croissance du PIB (%)', unit: '%', data: current.macro_history, worldData: worldMacroHistory, dataKey: 'gdp_growth', color: '#4ade80', isEn, zeroLine: true }),
+h(LineChart, { title: isEn ? '2. Inflation Rate (%)' : '2. Taux d’Inflation (%)', unit: '%', data: current.macro_history, worldData: worldMacroHistory, dataKey: 'inflation', color: '#fb923c', isEn, zeroLine: true }),
+h(LineChart, { title: isEn ? '3. Unemployment Rate (%)' : '3. Taux de Chômage (%)', unit: '%', data: current.macro_history, worldData: worldMacroHistory, dataKey: 'unemployment', color: '#38bdf8', isEn, zeroLine: false }),
+h(LineChart, { title: isEn ? '4. Budget Balance / Deficit (B $)' : '4. Solde Budgétaire / Déficit (Mds $)', unit: isEn ? 'B $' : 'Mds $', data: current.macro_history, worldData: worldMacroHistory, dataKey: 'deficit', color: '#f43f5e', isEn, zeroLine: true }),
+h(LineChart, { title: isEn ? '5. Debt-to-GDP Ratio (%)' : '5. Ratio Dette / PIB (%)', unit: '%', data: current.macro_history, worldData: worldMacroHistory, dataKey: 'debt_gdp', color: '#c084fc', isEn, zeroLine: false })
 ),
 tab === 'journal' && h('div', null,
 deletedCountries.length > 0 && h('div', { style: { ...box, borderColor: '#ef4444', background: '#450a0a' } },
