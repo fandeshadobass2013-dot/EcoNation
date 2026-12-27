@@ -4,6 +4,7 @@ import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_R
 import WarHQ from './WarHQ';
 import WorldMap from './WorldMap';
 import SpaceAgency from './SpaceAgency';
+import Innovation1 from './Innovation1';
 const h = React.createElement;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_WEEK_MS = 7 * ONE_DAY_MS;
@@ -335,13 +336,15 @@ const oldDeficitPct = Number(((-oldBalance / gdp) * 100).toFixed(2));
 const isRevolting = (c.stability ?? 70) < 15;
 const isAuthoritarian = (c.authoritarian_level || 0) > 0;
 const revoltFactor = isRevolting ? (isAuthoritarian ? 2 : 1) : 0;
-const targetGrowth = (world.crisis_active ? -2.5 : 2.2) - (world.central_bank_rate - 3.5) * 0.22;
-const growthReversion = (targetGrowth - c.gdp_growth) * 0.12 * daysPassed;
-const newGrowth = Math.max(-15, Math.min(14, Number((c.gdp_growth + growthReversion - revoltFactor * 1.0 * daysPassed + (Math.random() - 0.5) * 0.08).toFixed(2))));
-const targetInf = (world.crisis_active ? -0.5 : 2.0) + (newGrowth - 2.0) * 0.25 - (world.central_bank_rate - 3.5) * 0.25;
-const infReversion = (targetInf - c.inflation) * 0.14 * daysPassed;
+const naturalDriftG = (!world.crisis_active && !c.active_war) ? 0.03 * daysPassed : 0;
+const naturalDriftI = (!world.crisis_active && !c.active_war) ? 0.04 * daysPassed : 0;
+const targetGrowth = (world.crisis_active ? -2.5 : 3.2) - (world.central_bank_rate - 3.5) * 0.15;
+const growthReversion = (targetGrowth - c.gdp_growth) * 0.04 * daysPassed;
+const newGrowth = Math.max(-15, Math.min(14, Number((c.gdp_growth + growthReversion + naturalDriftG - revoltFactor * 1.0 * daysPassed + (Math.random() - 0.45) * 0.05).toFixed(2))));
+const targetInf = (world.crisis_active ? -0.5 : 3.0) + (newGrowth - 2.0) * 0.20 - (world.central_bank_rate - 3.5) * 0.15;
+const infReversion = (targetInf - c.inflation) * 0.04 * daysPassed;
 const revoltInfHit = (isRevolting && isAuthoritarian) ? 1.5 * daysPassed : 0;
-const newInf = Math.max(-4, Math.min(30, Number((c.inflation + infReversion + revoltInfHit + (Math.random() - 0.5) * 0.08).toFixed(2))));
+const newInf = Math.max(-4, Math.min(30, Number((c.inflation + infReversion + naturalDriftI + revoltInfHit + (Math.random() - 0.45) * 0.05).toFixed(2))));
 const targetUnemp = Math.max(2, Math.min(28, 6.2 - (newGrowth - 2.0) * 0.55 + (world.central_bank_rate - 3.5) * 0.18));
 const unempReversion = (targetUnemp - c.unemployment) * 0.10 * daysPassed;
 const revoltUnempHit = (isRevolting && isAuthoritarian) ? 1.5 * daysPassed : 0;
@@ -933,7 +936,8 @@ const applyPoliticalReform = (pRef) => {
           payload: {
             country: current,
             reforms: reforms.filter((r) => r.country === current.name),
-            world
+           deleted_countries: deletedCountries,
+world
           }
         })
       });
@@ -1422,6 +1426,7 @@ h('button', { onClick: () => setSubTab('messages'), style: btn(subTab === 'messa
   current.active_war ? (isEn ? '⚔️ WAR IN PROGRESS!' : '⚔️ GUERRE EN COURS !') : (isEn ? '⚔️ War & Conquests' : '⚔️ Guerre & Conquêtes')
 ),
   h('button', { onClick: () => setSubTab('spatial'), style: btn(subTab === 'spatial' ? '#4f46e5' : '#334155') }, isEn ? '🚀 Space Agency' : '🚀 Spatial'),
+  h('button', { onClick: () => setSubTab('innovations'), style: btn(subTab === 'innovations' ? '#0d9488' : '#334155') }, isEn ? '✨ Innovations & Sea' : '✨ Innovations & Mer'),
 ),
 subTab === 'reformes' && h('div', null,
 h('div', { style: { ...box, borderColor: '#16a34a' } },
@@ -1603,6 +1608,7 @@ h('p', { style: { margin: '6px 0 0' } }, m.text)
 ),
 subTab === 'guerre' && h(WarHQ, { current, countries, activeIdx, setCountries, setSubTab, triggerElections, isEn, loading, setLoading, box, inp, btn }),
       subTab === 'spatial' && h(SpaceAgency, { current, countries, activeIdx, setCountries, isEn, loading, setLoading, box, inp, btn }),
+      subTab === 'innovations' && h(Innovation1, { current, countries, activeIdx, setCountries, isEn, box, inp, btn }),
 tab === 'bourse' && current && h('div', null,
 h('h2', { style: { color: '#fbbf24', marginTop: 0 } },
 (isEn ? '🏛️ ' + (current.capital || current.name) + ' Stock Exchange (' + current.name + ')' : '🏛️ Bourse de ' + (current.capital || current.name) + ' (' + current.name + ')')
