@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 async function askGemini(ai, prompt) {
-  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3-flash'];
+  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
   let firstErr;
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -18,7 +18,7 @@ async function askGemini(ai, prompt) {
         return JSON.parse(raw);
       } catch (e) {
         if (!firstErr) firstErr = e;
-        await new Promise((r) => setTimeout(r, 1000));
+        await new Promise((r) => setTimeout(r, 800));
       }
     }
   }
@@ -94,6 +94,16 @@ export async function POST(req) {
       return NextResponse.json(await askGemini(ai, prompt));
     }
 
+    if (action === 'war_operation') {
+      const c = payload.country;
+      const enemy = payload.enemy;
+      const prompt = 'État-Major IA EcoNation. "' + c.name + '" (Militaire ' + c.military_power + '/100, Arsenal: ' + JSON.stringify(payload.arsenal || {}) + ') lance l opération "' + payload.opName + '" sur le théâtre "' + payload.theater + '" avec la tactique "' + payload.tactic + '" contre "' + enemy.name + '" (Militaire ' + (enemy.military_power || 50) + '/100). Détails : "' + payload.details + '". ' +
+        'Calcule l issue réaliste : winner_delta (entre -4 et +14), collapse_delta (entre +2 et +12), enemy_counter_delta (riposte ennemie entre 0 et 8), cost_b (entre 4 et 14). ' +
+        'Réponds UNIQUEMENT en JSON valide : ' +
+        '{"winner_delta": 7, "collapse_delta": 5, "enemy_counter_delta": 3, "cost_b": 6, "report_fr": "Rapport de bataille immersif en 3 phrases avec pertes et positions", "report_en": "Immersive 3-sentence battle report with casualties and positions"}';
+      return NextResponse.json(await askGemini(ai, prompt));
+    }
+
     if (action === 'special_mission') {
       const c = payload.country;
       const prompt = 'Moteur IA EcoNation. "' + c.name + '" (Militaire ' + c.military_power + '/100, PIB ' + c.gdp_billions + ' Mds) lance la mission "' + payload.missionType + '" : "' + payload.details + '". ' +
@@ -105,15 +115,15 @@ export async function POST(req) {
     if (action === 'generate_newspaper') {
       const c = payload.country;
       const deficit = Number((c.budget_spending - c.budget_revenue).toFixed(1));
-      const pastNews = Array.isArray(payload.past_headlines) && payload.past_headlines.length > 0
-        ? payload.past_headlines.slice(0, 3).join(' | ')
-        : 'Première édition.';
-      const reformsSummary = (payload.reforms || []).slice(-6).map((r) => r.title_fr);
-      const delList = (payload.deleted_countries || []).slice(-3).map((d) => d.name + ': ' + d.excerpt_fr);
-      const prompt = 'Rédaction IA EcoNation (' + payload.game_month + '). Journal officiel de "' + c.name + '" (Capitale : ' + (c.capital || 'Capitale') + '). ' +
-        'Stats : Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Solde ' + (-deficit) + ' Mds $, Stabilité ' + c.stability + '%, Bourse ' + (c.stock_index || 1000) + ' pts. ' +
-        'Réformes récentes : ' + JSON.stringify(reformsSummary) + '. Nations disparues : ' + JSON.stringify(delList) + '. Titres précédents : ' + pastNews + '. ' +
-        'Réponds UNIQUEMENT en JSON valide : ' +
+const pastNews = Array.isArray(payload.past_headlines) && payload.past_headlines.length > 0
+? payload.past_headlines.slice(0, 3).join(' | ')
+: 'Première édition.';
+const reformsSummary = (payload.reforms || []).slice(-6).map((r) => r.title_fr);
+const delList = (payload.deleted_countries || []).slice(-3).map((d) => d.name + ': ' + d.excerpt_fr);
+const prompt = 'Rédaction IA EcoNation (' + payload.game_month + '). Journal officiel de "' + c.name + '" (Capitale : ' + (c.capital || 'Capitale') + '). ' +
+'Stats : Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Solde ' + (-deficit) + ' Mds $, Stabilité ' + c.stability + '%, Bourse ' + (c.stock_index || 1000) + ' pts. ' +
+'Réformes récentes : ' + JSON.stringify(reformsSummary) + '. Nations disparues : ' + JSON.stringify(delList) + '. Titres précédents : ' + pastNews + '. ' +
+'Réponds UNIQUEMENT en JSON valide : ' +
 '{"headline_fr": "Gros titre du jour", "headline_en": "Daily headline", "domestic_page_fr": "Article national (5 phrases)", "domestic_page_en": "Domestic article (5 sentences)", "world_page_fr": "Actualité mondiale et bourses (4 phrases)", "world_page_en": "World news and markets (4 sentences)"}';
 return NextResponse.json(await askGemini(ai, prompt));
 }
