@@ -170,7 +170,6 @@ function LineChart({ title, unit, data, dataKey, color, isEn, zeroLine }) {
 }
 
 export default function EcoNationApp() {
-  const ADMIN_CODE = 'codeeconation';
   const [lang, setLang] = useState('fr');
   const isEn = lang === 'en';
   const [tab, setTab] = useState('accueil');
@@ -344,6 +343,38 @@ const growthDiff = Number((newGrowth - c.gdp_growth).toFixed(2));
 const revoltDeficitHit = (isRevolting && isAuthoritarian) ? 12 * daysPassed : 0;
 const newSpend = Number((spend + dailyInterestCost + revoltDeficitHit).toFixed(1));
 const newBalance = Number((newRev - newSpend).toFixed(1));
+const nowMs = Date.now();
+const activeReps = (c.war_reparations || []).filter((rep) => rep.expiresAt > nowMs);
+let repNetBudget = 0;
+activeReps.forEach((rep) => {
+  if (rep.receiver === c.name) repNetBudget += Number(rep.amount) || 0;
+  if (rep.payer === c.name) repNetBudget -= Number(rep.amount) || 0;
+});
+const finalRevWithRep = Math.max(10, Number((newRev + Math.max(0, repNetBudget)).toFixed(1)));
+const finalSpendWithRep = Number((newSpend + Math.max(0, -repNetBudget)).toFixed(1));
+const finalBalanceWithRep = Number((finalRevWithRep - finalSpendWithRep).toFixed(1));
+
+let updatedWar = c.active_war ? { ...c.active_war } : null;
+let warRevoltTriggered = false;
+if (updatedWar) {
+  const enemy = prevCountries.find((x) => x.name === updatedWar.enemy);
+  const enemyMil = enemy ? (enemy.military_power || 50) : 50;
+  const myMil = c.military_power || 50;
+  let dailyCollapse = 1.5;
+  if (newGrowth < 1.0) dailyCollapse += (1.0 - newGrowth) * 2.5;
+  if (finalBalanceWithRep < 0) dailyCollapse += Math.min(8, Math.abs(finalBalanceWithRep) * 0.15);
+  if (enemyMil > myMil) dailyCollapse += (enemyMil - myMil) * 0.35;
+  if (newInf > 4.0) dailyCollapse += (newInf - 4.0) * 1.2;
+  if ((c.stability ?? 70) < 50) dailyCollapse += (50 - (c.stability ?? 70)) * 0.15;
+
+  updatedWar.collapse_score = Math.min(100, Math.max(0, Number(((updatedWar.collapse_score || 0) + dailyCollapse * daysPassed).toFixed(1))));
+  if (updatedWar.collapse_score >= 100) {
+    warRevoltTriggered = true;
+    updatedWar.collapse_score = 0;
+    updatedWar.winner_score = Math.max(0, (updatedWar.winner_score || 0) - 35);
+  }
+}
+
 const newGdp = Math.max(10, Number((gdp * (1 + (newGrowth / 100) * (daysPassed / 90))).toFixed(2)));
 
       // --- USURE DE GUERRE QUOTIDIENNE (-0.05% croissance, +0.8% inflation, -0.25% bourse) ---
@@ -1196,7 +1227,28 @@ const applyPoliticalReform = (pRef) => {
 
     showAdmin && !isAdmin && h('div', { style: box },
       h('input', { type: 'password', placeholder: isEn ? 'Admin code...' : 'Code admin...', value: codeInput, onChange: (e) => setCodeInput(e.target.value), style: inp }),
-      h('button', { onClick: () => { if (codeInput.trim().toLowerCase() === ADMIN_CODE) { setIsAdmin(true); setShowAdmin(false); } else alert(isEn ? 'Wrong code' : 'Code faux'); }, style: btn('#2563eb') }, isEn ? 'Submit' : 'Valider')
+     h('button', {
+  onClick: async () => {
+    try {
+      const res = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify_admin', payload: { code: codeInput } })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setIsAdmin(true);
+        setShowAdmin(false);
+        setCodeInput('');
+      } else {
+        alert(isEn ? 'Wrong admin code' : 'Code admin incorrect');
+      }
+    } catch (e) {
+      alert(isEn ? 'Server error' : 'Erreur serveur');
+    }
+  },
+  style: btn('#2563eb')
+}, isEn ? 'Submit' : 'Valider')
     ),
 
     h('div', { style: { marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '4px' } },
