@@ -1468,12 +1468,12 @@ h('div', { style: { ...box, borderColor: '#16a34a' } },
 h('h3', { style: { marginTop: 0, color: '#4ade80' } }, (isEn ? 'Reform Setting: ' : 'Réglage de la réforme : ') + (isEn ? activeReformObj.title_en : activeReformObj.title_fr)),
 h('div', { style: { marginBottom: '8px' } },
 isEn ? 'Slider: ' : 'Curseur : ', h('strong', { style: { fontSize: '18px', color: '#38bdf8' } }, sliderVal + ' ' + (isEn ? activeReformObj.unit_en : activeReformObj.unit_fr)),
-' (Min: ' + activeReformObj.min + ' | Max: ' + activeReformObj.max + ' | ' + (isEn ? 'Current: ' : 'Actuel : ') + previewBudget.prevVal + ')'
+' (Min: ' + activeReformObj.min + ' | Max: ' + scaledActiveReform.max + ' | ' + (isEn ? 'Current: ' : 'Actuel : ') + previewBudget.prevVal + ')'
 ),
 h('input', {
 type: 'range',
 min: activeReformObj.min,
-max: activeReformObj.max,
+max: scaledActiveReform.max,
 step: activeReformObj.step,
 value: sliderVal,
 onChange: (e) => setSliderVal(parseFloat(e.target.value)),
