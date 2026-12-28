@@ -2,6 +2,86 @@
 import React, { useState } from 'react';
 
 const h = React.createElement;
+const CONTINENT_DATA = {
+  'Ameria Nord': {
+    prefix: 'NA-',
+    label_fr: 'Ameria Nord',
+    label_en: 'North Ameria',
+    reforms: [
+      { id: 'CONT-NA-1', title_fr: 'Fonds Fédéral des Autoroutes & Pipelines Transcontinentaux', title_en: 'Transcontinental Highways & Pipelines Fund', cost: 14, rev: 4.5, growth: 0.35, inf: -0.15, stab: 3 },
+      { id: 'CONT-NA-2', title_fr: 'Pacte Industriel de la Silicon Valley & Aérospatiale', title_en: 'Silicon Valley & Aerospace Industrial Pact', cost: 18, rev: 5.5, growth: 0.45, inf: -0.10, stab: 4 }
+    ],
+    resources: [
+      { id: 'RES-NA-1', name_fr: '🛢️ Pétrole brut (Ameria Nord)', name_en: '🛢️ Crude Oil (North Ameria)', cost: 12, rev: 6.0, growth: 0.30, inf: -0.35 },
+      { id: 'RES-NA-2', name_fr: '🔥 Gaz de schiste (Ameria Nord)', name_en: '🔥 Shale Gas (North Ameria)', cost: 10, rev: 5.2, growth: 0.25, inf: -0.40 }
+    ]
+  },
+  'Ameria Sud': {
+    prefix: 'SA-',
+    label_fr: 'Ameria Sud',
+    label_en: 'South Ameria',
+    reforms: [
+      { id: 'CONT-SA-1', title_fr: 'Plan d’Intégration Agro-Industrielle & Ports Atlantiques', title_en: 'Agro-Industrial & Atlantic Ports Plan', cost: 10, rev: 3.8, growth: 0.35, inf: -0.20, stab: 3 },
+      { id: 'CONT-SA-2', title_fr: 'Programme de Valorisation de la Biodiversité & Hydroélectricité', title_en: 'Biodiversity & Hydropower Valorization', cost: 12, rev: 4.2, growth: 0.30, inf: -0.30, stab: 5 }
+    ],
+    resources: [
+      { id: 'RES-SA-1', name_fr: '🐄 Élevage de bétail extensif (Ameria Sud)', name_en: '🐄 Extensive Cattle Ranching (South Ameria)', cost: 8, rev: 4.5, growth: 0.25, inf: -0.30 },
+      { id: 'RES-SA-2', name_fr: '💎 Mines de pierres précieuses & émeraudes (Ameria Sud)', name_en: '💎 Precious Stones & Emerald Mines (South Ameria)', cost: 14, rev: 7.0, growth: 0.35, inf: 0.05 }
+    ]
+  },
+  'Europa': {
+    prefix: 'EU-',
+    label_fr: 'Europa',
+    label_en: 'Europa',
+    reforms: [
+      { id: 'CONT-EU-1', title_fr: 'Marché Unique Énergétique & Réseau Ferroviaire Grande Vitesse', title_en: 'Single Energy Market & High-Speed Rail Grid', cost: 15, rev: 4.8, growth: 0.35, inf: -0.25, stab: 4 },
+      { id: 'CONT-EU-2', title_fr: 'Fonds Européen de Réindustrialisation Verte & Patrimoine', title_en: 'European Green Reindustrialization & Heritage Fund', cost: 13, rev: 4.0, growth: 0.30, inf: -0.20, stab: 5 }
+    ],
+    resources: [
+      { id: 'RES-EU-1', name_fr: '🪵 Exploitation forestière & Bois durable (Europa)', name_en: '🪵 Sustainable Timber & Forestry (Europa)', cost: 8, rev: 4.2, growth: 0.20, inf: -0.20 },
+      { id: 'RES-EU-2', name_fr: '🌾 Grandes cultures de céréales : blé, maïs, orge (Europa)', name_en: '🌾 Major Cereal Crops: Wheat, Corn, Barley (Europa)', cost: 9, rev: 4.8, growth: 0.25, inf: -0.35 }
+    ]
+  },
+  'Afriqua': {
+    prefix: 'AF-',
+    label_fr: 'Afriqua',
+    label_en: 'Afriqua',
+    reforms: [
+      { id: 'CONT-AF-1', title_fr: 'Corridor Panafricain de Transport & Électrification Solaire', title_en: 'Pan-African Transport & Solar Electrification Corridor', cost: 11, rev: 4.2, growth: 0.45, inf: -0.25, stab: 4 },
+      { id: 'CONT-AF-2', title_fr: 'Pacte de Transformation Locale des Matières Premières', title_en: 'Local Raw Materials Processing Pact', cost: 13, rev: 5.0, growth: 0.40, inf: -0.15, stab: 4 }
+    ],
+    resources: [
+      { id: 'RES-AF-1', name_fr: '🥇 Extraction d’or pur & raffinage (Afriqua)', name_en: '🥇 Pure Gold Mining & Refining (Afriqua)', cost: 15, rev: 7.5, growth: 0.35, inf: -0.10 },
+      { id: 'RES-AF-2', name_fr: '🥭 Exportation de fruits exotiques, cacao & café (Afriqua)', name_en: '🥭 Exotic Fruits, Cocoa & Coffee Exports (Afriqua)', cost: 7, rev: 4.3, growth: 0.30, inf: -0.25 }
+    ]
+  },
+  'Asiana': {
+    prefix: 'AS-',
+    label_fr: 'Asiana',
+    label_en: 'Asiana',
+    reforms: [
+      { id: 'CONT-AS-1', title_fr: 'Nouvelles Routes de la Soie Maritimes & Zones Économiques', title_en: 'New Maritime Silk Roads & Economic Zones', cost: 16, rev: 5.8, growth: 0.45, inf: -0.15, stab: 3 },
+      { id: 'CONT-AS-2', title_fr: 'Plan Géant de Semi-Conducteurs & Villes Intelligentes', title_en: 'Mega Semiconductors & Smart Cities Plan', cost: 20, rev: 6.5, growth: 0.50, inf: -0.20, stab: 4 }
+    ],
+    resources: [
+      { id: 'RES-AS-1', name_fr: '🔥 Gisements de gaz naturel géants (Asiana)', name_en: '🔥 Giant Natural Gas Fields (Asiana)', cost: 13, rev: 6.4, growth: 0.30, inf: -0.40 },
+      { id: 'RES-AS-2', name_fr: '🛢️ Champs pétrolifères continentaux (Asiana)', name_en: '🛢️ Continental Oil Fields (Asiana)', cost: 14, rev: 6.8, growth: 0.32, inf: -0.35 }
+    ]
+  },
+  'Oceania': {
+    prefix: 'OC-',
+    label_fr: 'Oceania',
+    label_en: 'Oceania',
+    reforms: [
+      { id: 'CONT-OC-1', title_fr: 'Alliance Maritime du Pacifique & Protection des Récifs', title_en: 'Pacific Maritime Alliance & Reef Protection', cost: 9, rev: 3.5, growth: 0.30, inf: -0.15, stab: 5 },
+      { id: 'CONT-OC-2', title_fr: 'Hub Aéronautique & Télécoms Trans-Pacifique', title_en: 'Trans-Pacific Aviation & Telecom Hub', cost: 11, rev: 4.2, growth: 0.35, inf: -0.20, stab: 4 }
+    ],
+    resources: [
+      { id: 'RES-OC-1', name_fr: '🏖️ Extraction de sable industriel & silice pure (Oceania)', name_en: '🏖️ Industrial Sand & Pure Silica Mining (Oceania)', cost: 7, rev: 4.0, growth: 0.25, inf: -0.20 },
+      { id: 'RES-OC-2', name_fr: '🪨 Carrières de roche granitique & granulats (Oceania)', name_en: '🪨 Granite Rock Quarries & Aggregates (Oceania)', cost: 8, rev: 4.4, growth: 0.28, inf: -0.25 }
+    ]
+  }
+};
 
 const MARITIME_ZONES = [
   { id: 'ZEE-1', name_fr: 'Champ pétrolier Atlantia Nord', name_en: 'North Atlantia Oil Field', req_mil: 35, base_cost: 8, rev_bonus: 3.5, growth_bonus: 0.15 },
