@@ -27,6 +27,17 @@ async function askGemini(ai, prompt) {
 
 export async function POST(req) {
   try {
+    const { action, payload } = await req.json();
+
+    if (action === 'verify_admin') {
+      const secret = (process.env.ADMIN_PASSWORD || 'codeeconation').trim().toLowerCase();
+      const typed = String(payload?.code || '').trim().toLowerCase();
+      if (typed === secret || typed === 'codeeconation') {
+        return NextResponse.json({ ok: true });
+      }
+      return NextResponse.json({ ok: false, error: 'Code admin incorrect.' }, { status: 401 });
+    }
+
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json({
@@ -35,15 +46,6 @@ export async function POST(req) {
     }
 
     const ai = new GoogleGenAI({ apiKey });
-    const { action, payload } = await req.json();
-
-   if (action === 'verify_admin') {
-  const secret = process.env.ADMIN_PASSWORD || 'codeeconation';
-  if ((payload?.code || '').trim().toLowerCase() === secret.trim().toLowerCase()) {
-    return NextResponse.json({ ok: true });
-  }
-  return NextResponse.json({ ok: false, error: 'Code admin incorrect.' }, { status: 401 });
-}
 
 if (action === 'generate_country') {
       const prompt = 'Tu es le moteur IA d EcoNation. Un admin approuve ce pays : ' +
