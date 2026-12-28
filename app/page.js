@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
-import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_REFORMS, POLITICAL_REFORMS, WAR_REFORMS } from './worldData' ;
+import { DISASTERS, CONTINENTS, SEAS, generateWorldMap24k, REFORMS_200, CRISIS_REFORMS, POLITICAL_REFORMS, WAR_REFORMS, scaleReformForCountry } from './worldData';
 import WarHQ from './WarHQ';
 import WorldMap from './WorldMap';
 import SpaceAgency from './SpaceAgency';
@@ -344,11 +344,11 @@ const newGrowth = world.crisis_active
   ? Math.max(-15, Number((c.gdp_growth - 0.15 * daysPassed).toFixed(2)))
   : (c.active_war
       ? Number((c.gdp_growth - 0.05 * daysPassed).toFixed(2))
-      : Math.min(12, Number((c.gdp_growth + 0.02 * daysPassed - revoltFactor * 1.0 * daysPassed).toFixed(2))));
+      : Math.min(12, Number((c.gdp_growth + 0.01 * daysPassed - revoltFactor * 1.0 * daysPassed).toFixed(2))));
 
 const newInf = world.crisis_active
   ? Math.max(-4, Number((c.inflation - 0.10 * daysPassed).toFixed(2)))
-  : Math.min(30, Number((c.inflation + 0.02 * daysPassed + revoltInfHit).toFixed(2)));
+  : Math.min(30, Number((c.inflation + 0.01 * daysPassed + revoltInfHit).toFixed(2)));
 
 const targetUnemp = Math.max(2, Math.min(28, 6.2 - (newGrowth - 2.0) * 0.55 + (world.central_bank_rate - 3.5) * 0.18));
 const unempReversion = (targetUnemp - c.unemployment) * 0.10 * daysPassed;
@@ -416,11 +416,11 @@ const newGdp = Math.max(10, Number((gdp * (1 + (newGrowth / 100) * (daysPassed /
 
       const curStock = c.stock_index || 1000;
       const bubbleGain = c.bubble_gain || 0;
-      let stockDelta = 0;
+       let stockDelta = 0;
       if (world.bubble_active) {
         stockDelta = Number((curStock * (0.025 + Math.random() * 0.02) * daysPassed).toFixed(1));
       } else if (!c.in_crisis) {
-        stockDelta = Number((curStock * ((finalGrowthAfterWar - 1.5) * 0.004 + (Math.random() - 0.48) * 0.006) * daysPassed).toFixed(1));
+        stockDelta = Number((curStock * 0.0003 * daysPassed).toFixed(2));
       }
       const newStock = Math.max(100, Number(((curStock + stockDelta) * warStockMult).toFixed(1)));
       const newBubbleGain = world.bubble_active ? Number((bubbleGain + Math.max(0, stockDelta)).toFixed(1)) : bubbleGain;
@@ -1209,8 +1209,9 @@ world
     }
     return res;
   }, [countries, current]);
-  const previewBudget = calcBudgetImpact(activeReformObj, sliderVal);
-  const previewStockPct = calcStockImpactFromReform(activeReformObj, previewBudget.diff, previewBudget.netDelta);
+ const scaledActiveReform = scaleReformForCountry(activeReformObj, current?.gdp_billions);
+  const previewBudget = calcBudgetImpact(scaledActiveReform, sliderVal);
+  const previewStockPct = calcStockImpactFromReform(scaledActiveReform, previewBudget.diff, previewBudget.netDelta);
   const minsLeft = Math.floor(dilemmaTimer / 60);
   const secsLeft = String(dilemmaTimer % 60).padStart(2, '0');
 
