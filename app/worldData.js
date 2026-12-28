@@ -284,22 +284,6 @@ export function scaleReformForCountry(ref, gdpBillions) {
   };
 }
 
-export function scaleReformForCountry(ref, gdpBillions) {
-  if (!ref) return ref;
-  const isBillions = ref.unit_fr === 'Mds $';
-  const sizeRatio = Math.max(0.25, Math.min(2.5, (Number(gdpBillions) || 450) / 450));
-  if (!isBillions) {
-    return ref;
-  }
-  const newMax = Math.max(ref.min + ref.step, Math.round(ref.max * sizeRatio));
-  const newDef = Math.min(newMax, Math.max(ref.min, Math.round(ref.defaultValue * sizeRatio)));
-  return {
-    ...ref,
-    max: newMax,
-    defaultValue: newDef
-  };
-}
-
 export const REFORMS_200 = UNIQUE_REFORMS_RAW.map((r, idx) => ({
   id: 'REF-' + String(idx + 1).padStart(3, '0'),
   category: r[0],
