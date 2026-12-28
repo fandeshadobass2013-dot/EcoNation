@@ -268,6 +268,39 @@ const UNIQUE_REFORMS_RAW = [
 ['Agriculture & Culture', 'Agriculture & Culture', 'Budget des fédérations sportives et préparation olympique', 'Sports federations & Olympic preparation budget', 'Mds $', 'B $', 0, 15, 1, 2, 0.05, 1.0],
 ['Agriculture & Culture', 'Agriculture & Culture', 'Quotas de diffusion d’œuvres culturelles nationales', 'National cultural content broadcast quotas', '%', '%', 0, 80, 10, 40, 0.05, 0],
 ];
+const EXTRA_REFORMS_30 = [
+  ['Tourisme & Hôtellerie', 'Tourism & Hospitality', 'Budget promotion touristique internationale', 'International tourism promotion budget', 'Mds $', 'B $', 0, 30, 2, 3, 0.55, 1.0],
+  ['Tourisme & Hôtellerie', 'Tourism & Hospitality', 'Taxe de séjour sur les nuits d’hôtel et locations', 'Hotel & vacation rental occupancy tax', '%', '%', 0, 15, 1, 3, 0.65, 0],
+  ['Tourisme & Hôtellerie', 'Tourism & Hospitality', 'Plan de restauration des monuments et musées nationaux', 'National monuments & museums restoration plan', 'Mds $', 'B $', 0, 25, 2, 2, 0.35, 1.0],
+  ['Tourisme & Hôtellerie', 'Tourism & Hospitality', 'Création de zones franches balnéaires et stations de ski', 'Coastal & ski resort tax-free tourism zones', 'Mds $', 'B $', 0, 20, 2, 1, 0.60, 1.0],
+  ['Tourisme & Hôtellerie', 'Tourism & Hospitality', 'Visa touristique express et accueil aéroportuaire', 'Express tourist e-Visa & airport hospitality', 'Mds $', 'B $', 0, 15, 1, 2, 0.70, 1.0],
+  ['Luxe & Gastronomie', 'Luxury & Gastronomy', 'Soutien aux maisons de haute couture et joaillerie', 'Haute couture & fine jewelry houses support', 'Mds $', 'B $', 0, 20, 2, 2, 0.65, 1.0],
+  ['Luxe & Gastronomie', 'Luxury & Gastronomy', 'Label mondial de gastronomie et appellations d’origine', 'Global gastronomy label & protected origins', 'Mds $', 'B $', 0, 15, 1, 2, 0.50, 1.0],
+  ['Luxe & Gastronomie', 'Luxury & Gastronomy', 'Taxe douanière sur les produits de grand luxe importés', 'Customs tax on imported ultra-luxury goods', '%', '%', 0, 35, 5, 10, 0.30, 0],
+  ['Luxe & Gastronomie', 'Luxury & Gastronomy', 'Subventions aux exportateurs de vins, spiritueux et terroir', 'Wine, spirits & gourmet food export subsidies', 'Mds $', 'B $', 0, 18, 2, 2, 0.55, 1.0],
+  ['Eau & Océans', 'Water & Oceans', 'Usines de dessalement d’eau de mer et aqueducs', 'Seawater desalination plants & aqueducts', 'Mds $', 'B $', 0, 40, 2, 4, 0.15, 1.0],
+  ['Eau & Océans', 'Water & Oceans', 'Reboisement massif et sanctuaires de biodiversité', 'Mass reforestation & biodiversity sanctuaries', 'Mds $', 'B $', 0, 25, 2, 2, 0.10, 1.0],
+  ['Eau & Océans', 'Water & Oceans', 'Redevance sur le pompage industriel des nappes phréatiques', 'Industrial groundwater pumping royalty', '%', '%', 0, 25, 5, 5, 0.40, 0],
+  ['Eau & Océans', 'Water & Oceans', 'Flotte nationale de nettoyage des océans et littoraux', 'National ocean & coastline cleanup fleet', 'Mds $', 'B $', 0, 20, 2, 1, 0.10, 1.0],
+  ['Sport & Grands Événements', 'Sports & Mega-Events', 'Budget des fédérations sportives et athlètes olympiques', 'Sports federations & Olympic athletes budget', 'Mds $', 'B $', 0, 25, 2, 2, 0.25, 1.0],
+  ['Sport & Grands Événements', 'Sports & Mega-Events', 'Construction de grands stades et arénas multifonctions', 'Major stadiums & arenas construction', 'Mds $', 'B $', 0, 30, 2, 3, 0.35, 1.0],
+  ['Sport & Grands Événements', 'Sports & Mega-Events', 'Candidature pour accueillir la Coupe du Monde ou les JO', 'Bid to host World Cup or Olympic Games', 'Mds $', 'B $', 0, 20, 2, 1, 0.75, 1.0],
+  ['Sport & Grands Événements', 'Sports & Mega-Events', 'Taxe sur les paris sportifs et droits TV', 'Tax on sports betting & TV broadcasting rights', '%', '%', 0, 25, 5, 8, 0.45, 0],
+  ['Justice & Prisons', 'Justice & Prisons', 'Budget des tribunaux et recrutement de magistrats', 'Courts budget & magistrates recruitment', 'Mds $', 'B $', 2, 35, 2, 5, 0.05, 1.0],
+  ['Justice & Prisons', 'Justice & Prisons', 'Construction de centres pénitentiaires modernes', 'Modern correctional facilities construction', 'Mds $', 'B $', 1, 30, 2, 4, 0.05, 1.0],
+  ['Justice & Prisons', 'Justice & Prisons', 'Programme de réinsertion professionnelle des détenus', 'Inmate vocational rehabilitation program', 'Mds $', 'B $', 0, 15, 1, 2, 0.15, 1.0],
+  ['Justice & Prisons', 'Justice & Prisons', 'Fonds d’indemnisation et d’aide juridique aux victimes', 'Victims compensation & legal aid fund', 'Mds $', 'B $', 0, 15, 1, 2, 0.05, 1.0],
+  ['Urbanisme & Logement', 'Urban Planning & Housing', 'Plan national de construction de logements sociaux', 'National public housing construction plan', 'Mds $', 'B $', 0, 55, 5, 10, 0.15, 1.0],
+  ['Urbanisme & Logement', 'Urban Planning & Housing', 'Prêt à taux zéro pour les jeunes acheteurs immobiliers', 'Zero-interest mortgage for young homebuyers', 'Mds $', 'B $', 0, 40, 2, 5, 0.20, 1.0],
+  ['Urbanisme & Logement', 'Urban Planning & Housing', 'Taxe sur les logements vacants dans les grandes villes', 'Vacant housing tax in major cities', '%', '%', 0, 20, 2, 4, 0.45, 0],
+  ['Urbanisme & Logement', 'Urban Planning & Housing', 'Rénovation des quartiers anciens et isolation thermique', 'Historic districts & thermal insulation renovation', 'Mds $', 'B $', 0, 45, 3, 6, 0.25, 1.0],
+  ['Médias, Presse & Cinéma', 'Media, Press & Cinema', 'Subventions à l’audiovisuel public et au cinéma national', 'Public broadcasting & national cinema subsidies', 'Mds $', 'B $', 0, 25, 2, 3, 0.20, 1.0],
+  ['Médias, Presse & Cinéma', 'Media, Press & Cinema', 'Crédit d’impôt pour le tournage de films étrangers', 'Tax credit for foreign film productions', 'Mds $', 'B $', 0, 20, 2, 2, 0.55, 1.0],
+  ['Médias, Presse & Cinéma', 'Media, Press & Cinema', 'Fonds de soutien au pluralisme de la presse écrite', 'Print journalism pluralism support fund', 'Mds $', 'B $', 0, 12, 1, 2, 0.05, 1.0],
+  ['Diplomatie & Soft Power', 'Diplomacy & Soft Power', 'Réseau d’instituts culturels et lycées à l’étranger', 'Global cultural institutes & schools network', 'Mds $', 'B $', 0, 20, 2, 3, 0.25, 1.0],
+  ['Diplomatie & Soft Power', 'Diplomacy & Soft Power', 'Aide humanitaire internationale et coopération', 'International humanitarian aid & cooperation', 'Mds $', 'B $', 0, 30, 2, 4, 0.10, 1.0]
+];
+
 export function scaleReformForCountry(ref, gdpBillions) {
   if (!ref) return ref;
   const isBillions = ref.unit_fr === 'Mds $';
@@ -284,7 +317,7 @@ export function scaleReformForCountry(ref, gdpBillions) {
   };
 }
 
-export const REFORMS_200 = UNIQUE_REFORMS_RAW.map((r, idx) => ({
+export const REFORMS_200 = [...UNIQUE_REFORMS_RAW, ...EXTRA_REFORMS_30].map((r, idx) => ({
   id: 'REF-' + String(idx + 1).padStart(3, '0'),
   category: r[0],
   category_fr: r[0],
