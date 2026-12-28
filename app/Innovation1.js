@@ -4,11 +4,11 @@ import React, { useState } from 'react';
 const h = React.createElement;
 
 const MARITIME_ZONES = [
-  { id: 'ZEE-1', name_fr: 'Champ pétrolier Atlantia Nord', name_en: 'North Atlantia Oil Field', req_mil: 35, cost: 8, rev_bonus: 3.5, growth_bonus: 0.15 },
-  { id: 'ZEE-2', name_fr: 'Détroit commercial Méditerrania', name_en: 'Mediterrania Trade Strait', req_mil: 45, cost: 12, rev_bonus: 5.0, growth_bonus: 0.25 },
-  { id: 'ZEE-3', name_fr: 'Câbles sous-marins Pacifia', name_en: 'Pacifia Subsea Fiber Cables', req_mil: 50, cost: 14, rev_bonus: 4.5, growth_bonus: 0.35 },
-  { id: 'ZEE-4', name_fr: 'Nodules polymétalliques Australis', name_en: 'Australis Deep-Sea Minerals', req_mil: 60, cost: 18, rev_bonus: 6.5, growth_bonus: 0.40 },
-  { id: 'ZEE-5', name_fr: 'Route maritime Boréale Arctique', name_en: 'Boreal Arctic Shipping Route', req_mil: 55, cost: 15, rev_bonus: 5.5, growth_bonus: 0.30 }
+  { id: 'ZEE-1', name_fr: 'Champ pétrolier Atlantia Nord', name_en: 'North Atlantia Oil Field', req_mil: 35, base_cost: 8, rev_bonus: 3.5, growth_bonus: 0.15 },
+  { id: 'ZEE-2', name_fr: 'Détroit commercial Méditerrania', name_en: 'Mediterrania Trade Strait', req_mil: 45, base_cost: 12, rev_bonus: 5.0, growth_bonus: 0.25 },
+  { id: 'ZEE-3', name_fr: 'Câbles sous-marins Pacifia', name_en: 'Pacifia Subsea Fiber Cables', req_mil: 50, base_cost: 14, rev_bonus: 4.5, growth_bonus: 0.35 },
+  { id: 'ZEE-4', name_fr: 'Nodules polymétalliques Australis', name_en: 'Australis Deep-Sea Minerals', req_mil: 60, base_cost: 18, rev_bonus: 6.5, growth_bonus: 0.40 },
+  { id: 'ZEE-5', name_fr: 'Route maritime Boréale Arctique', name_en: 'Boreal Arctic Shipping Route', req_mil: 55, base_cost: 15, rev_bonus: 5.5, growth_bonus: 0.30 }
 ];
 
 const MEGA_PROJECTS = [
@@ -17,6 +17,13 @@ const MEGA_PROJECTS = [
   { id: 'MEGA-3', title_fr: 'Réacteur à Fusion Commercial', title_en: 'Commercial Fusion Reactor', cost: 45, rev_bonus: 8.0, growth_bonus: 0.85, inf_bonus: -0.60, stab_bonus: 6, stock_pct: 10 },
   { id: 'MEGA-4', title_fr: 'Cité Flottante Écologique Souveraine', title_en: 'Sovereign Eco-Floating City', cost: 32, rev_bonus: 4.0, growth_bonus: 0.45, inf_bonus: -0.30, stab_bonus: 8, stock_pct: 8 },
   { id: 'MEGA-5', title_fr: 'Ascenseur Spatial Orbital', title_en: 'Orbital Space Elevator', cost: 70, rev_bonus: 14.0, growth_bonus: 1.30, inf_bonus: -0.90, stab_bonus: 12, stock_pct: 15 }
+];
+
+const TECH_TREE = [
+  { id: 'TECH-1', title_fr: 'Intelligence Artificielle Souveraine', title_en: 'Sovereign Artificial Intelligence', cost: 12, growth: 0.35, inf: -0.15, stock: 5 },
+  { id: 'TECH-2', title_fr: 'Informatique Quantique & Cryptographie', title_en: 'Quantum Computing & Cryptography', cost: 18, growth: 0.45, inf: -0.20, stock: 7 },
+  { id: 'TECH-3', title_fr: 'Biotechnologies & Médecine Génique', title_en: 'Biotech & Gene Medicine', cost: 15, growth: 0.30, stab: 5, stock: 4 },
+  { id: 'TECH-4', title_fr: 'Réseaux Électriques Intelligents & Hydrogène', title_en: 'Smart Grids & Green Hydrogen', cost: 16, growth: 0.30, inf: -0.35, stock: 5 }
 ];
 
 function getCreditRating(deficitPct, debtGdp, growth) {
@@ -41,40 +48,134 @@ export default function Innovation1({
 }) {
   const [spyTarget, setSpyTarget] = useState('');
   const [spyMission, setSpyMission] = useState('tech');
+  const [tradePartner, setTradePartner] = useState('');
+  const [tradeType, setTradeType] = useState('fta');
 
   if (!current) return null;
 
   const claimedZEE = current.claimed_zee || [];
   const builtMegas = current.mega_projects || [];
+  const unlockedTechs = current.unlocked_techs || [];
   const gdp = current.gdp_billions || 450;
   const rev = current.budget_revenue || 160;
   const spend = current.budget_spending || 168;
   const deficitPct = Number((((spend - rev) / gdp) * 100).toFixed(1));
   const rating = getCreditRating(deficitPct, current.debt_gdp || 55, current.gdp_growth || 2);
 
-  // 1. Revendiquer une Zone Maritime (ZEE)
-  const claimSeaZone = (zone) => {
+  // Prix actuel d'une ZEE (+10% à chaque prise de contrôle)
+  const getZonePrice = (zone) => {
+    let takeovers = 0;
+    countries.forEach((c) => {
+      if (c.zee_prices && typeof c.zee_prices[zone.id] === 'number') {
+        takeovers = Math.max(takeovers, c.zee_prices[zone.id]);
+      }
+    });
+    if (takeovers > 0) return takeovers;
+    return zone.base_cost;
+  };
+
+  // 1A. Revendiquer une ZEE libre OU mener un Assaut Naval pour la prendre à un rival
+  const claimOrAssaultSeaZone = (zone) => {
     if (claimedZEE.includes(zone.id)) return;
-    if ((current.military_power || 50) < zone.req_mil) {
+    const myMil = current.military_power || 50;
+    if (myMil < zone.req_mil) {
       alert(isEn
         ? ('Naval power too weak! Military power >= ' + zone.req_mil + '/100 required.')
         : ('Flotte navale insuffisante ! Puissance militaire >= ' + zone.req_mil + '/100 requise.'));
       return;
     }
-    const alreadyTakenByOther = countries.find((c, i) => i !== activeIdx && (c.claimed_zee || []).includes(zone.id));
-    if (alreadyTakenByOther) {
+
+    const ownerOther = countries.find((c, i) => i !== activeIdx && (c.claimed_zee || []).includes(zone.id));
+    const currentPrice = getZonePrice(zone);
+    const nextPriceForFuture = Number((currentPrice * 1.10).toFixed(2));
+
+    // Si la ZEE appartient déjà à un rival, duel naval !
+    if (ownerOther) {
+      const enemyMil = ownerOther.military_power || 50;
+      const myScore = myMil + Math.floor(Math.random() * 20);
+      const enemyScore = enemyMil + Math.floor(Math.random() * 18);
+
+      if (myScore < enemyScore) {
+        setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+          ...c,
+          budget_spending: Number(((c.budget_spending || 168) + Number((currentPrice * 0.5).toFixed(1))).toFixed(1)),
+          military_power: Math.max(10, myMil - 2)
+        }));
+        alert(isEn
+          ? ('⚓ NAVAL DEFEAT! ' + ownerOther.name + ' repelled your fleet (' + myScore + ' vs ' + enemyScore + '). You lost half the deployment cost and -2 Military Power!')
+          : ('⚓ ÉCHEC DE L’ASSAUT NAVAL ! ' + ownerOther.name + ' a repoussé votre flotte (' + myScore + ' contre ' + enemyScore + '). Vous perdez la moitié du budget engagé et -2 Puissance Militaire !'));
+        return;
+      }
+    }
+
+    setCountries(countries.map((c, i) => {
+      if (i === activeIdx) {
+        return {
+          ...c,
+          claimed_zee: [...claimedZEE, zone.id],
+          zee_prices: { ...(c.zee_prices || {}), [zone.id]: nextPriceForFuture },
+          budget_spending: Number(((c.budget_spending || 168) + currentPrice).toFixed(2)),
+          budget_revenue: Number(((c.budget_revenue || 160) + zone.rev_bonus).toFixed(2)),
+          gdp_growth: Number((c.gdp_growth + zone.growth_bonus).toFixed(2))
+        };
+      }
+      if (ownerOther && c.name === ownerOther.name) {
+        return {
+          ...c,
+          claimed_zee: (c.claimed_zee || []).filter((id) => id !== zone.id),
+          zee_prices: { ...(c.zee_prices || {}), [zone.id]: nextPriceForFuture },
+          budget_revenue: Math.max(10, Number(((c.budget_revenue || 160) - zone.rev_bonus).toFixed(2))),
+          gdp_growth: Number((c.gdp_growth - zone.growth_bonus).toFixed(2)),
+          military_power: Math.max(10, (c.military_power || 50) - 1)
+        };
+      }
+      return c;
+    }));
+
+    if (ownerOther) {
       alert(isEn
-        ? ('This maritime zone is already controlled by ' + alreadyTakenByOther.name + '!')
-        : ('Cette zone maritime est déjà contrôlée par ' + alreadyTakenByOther.name + ' !'));
+        ? ('⚓ NAVAL VICTORY! Your fleet seized ' + zone.name_en + ' from ' + ownerOther.name + ' (' + currentPrice + ' B $)! They lost all its bonuses.')
+        : ('⚓ VICTOIRE NAVALE ! Votre flotte a conquis ' + zone.name_fr + ' face à ' + ownerOther.name + ' (' + currentPrice + ' Mds $) ! Ils perdent tous ses bénéfices.'));
+    }
+  };
+
+  // 1B. Sabotage Clandestin par Nageurs de Combat (Espionnage maritime)
+  const sabotageSeaZone = (zone, ownerOther) => {
+    const sabotageCost = 5;
+    const success = Math.random() < 0.62;
+    if (!success) {
+      setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+        ...c,
+        budget_spending: Number(((c.budget_spending || 168) + sabotageCost).toFixed(1)),
+        stability: Math.max(0, (c.stability ?? 60) - 4)
+      }));
+      alert(isEn
+        ? ('🚨 COVERT SABOTAGE FAILED! Your naval commandos were captured near ' + zone.name_en + ' (-5 B $, Stability -4).')
+        : ('🚨 SABOTAGE RATÉ ! Vos nageurs de combat ont été interceptés près de ' + zone.name_fr + ' (-5 Mds $, Stabilité -4).'));
       return;
     }
-    setCountries(countries.map((c, i) => i !== activeIdx ? c : {
-      ...c,
-      claimed_zee: [...claimedZEE, zone.id],
-      budget_spending: Number(((c.budget_spending || 168) + zone.cost).toFixed(1)),
-      budget_revenue: Number(((c.budget_revenue || 160) + zone.rev_bonus).toFixed(1)),
-      gdp_growth: Number((c.gdp_growth + zone.growth_bonus).toFixed(2))
+
+    setCountries(countries.map((c, i) => {
+      if (i === activeIdx) {
+        return {
+          ...c,
+          budget_spending: Number(((c.budget_spending || 168) + sabotageCost).toFixed(1))
+        };
+      }
+      if (c.name === ownerOther.name) {
+        return {
+          ...c,
+          claimed_zee: (c.claimed_zee || []).filter((id) => id !== zone.id),
+          budget_revenue: Math.max(10, Number(((c.budget_revenue || 160) - zone.rev_bonus).toFixed(2))),
+          gdp_growth: Number((c.gdp_growth - zone.growth_bonus).toFixed(2))
+        };
+      }
+      return c;
     }));
+
+    alert(isEn
+      ? ('💣 SABOTAGE SUCCESS! ' + ownerOther.name + ' lost control and all bonuses of ' + zone.name_en + '! The zone is now neutral and open to claim.')
+      : ('💣 SABOTAGE RÉUSSI ! ' + ownerOther.name + ' perd le contrôle et tous les bénéfices de ' + zone.name_fr + ' ! La zone est redevenue libre.'));
   };
 
   // 2. Construire un Grand Projet National
@@ -83,117 +184,194 @@ export default function Innovation1({
     setCountries(countries.map((c, i) => i !== activeIdx ? c : {
       ...c,
       mega_projects: [...builtMegas, mp.id],
-      budget_spending: Number(((c.budget_spending || 168) + mp.cost).toFixed(1)),
-      budget_revenue: Number(((c.budget_revenue || 160) + mp.rev_bonus).toFixed(1)),
-      gdp_growth: Number((c.gdp_growth + mp.growth_bonus).toFixed(2)),
-      inflation: Math.max(-4, Number((c.inflation + (mp.inf_bonus || 0)).toFixed(2))),
-      stability: Math.min(100, Math.round((c.stability ?? 60) + mp.stab_bonus)),
-      stock_index: Number(((c.stock_index || 1000) * (1 + mp.stock_pct / 100)).toFixed(1))
-    }));
-  };
-
-  // 3. Plan de sauvetage FMI
-  const requestIMFBailout = () => {
-    if (current.imf_active) {
-      alert(isEn ? 'An IMF plan is already active!' : 'Un plan FMI est déjà en cours !');
-      return;
-    }
-    setCountries(countries.map((c, i) => i !== activeIdx ? c : {
-      ...c,
-      imf_active: true,
-      budget_revenue: Number(((c.budget_revenue || 160) + 18).toFixed(1)),
-      budget_spending: Math.max(10, Number(((c.budget_spending || 168) - 12).toFixed(1))),
-      debt_gdp: Math.max(0, Number(((c.debt_gdp || 55) - 10).toFixed(2))),
-      stability: Math.max(5, (c.stability ?? 60) - 8)
-    }));
-    alert(isEn
-      ? '🏦 IMF Bailout signed! +18 B $ aid, -12 B $ spending cuts, -10% Debt/GDP, Stability -8.'
-      : '🏦 Plan FMI signé ! +18 Mds $ d’aide, -12 Mds $ de coupes budgétaires, Dette -10%, Stabilité -8.');
-  };
-
-  // 4. Opération Secrète d'Espionnage
-  const runSpyOperation = () => {
-    const targetName = spyTarget || countries.find((c) => c.name !== current.name)?.name;
-    if (!targetName) {
-      alert(isEn ? 'Select a target country first!' : 'Sélectionnez d’abord un pays cible !');
-      return;
-    }
-    const success = Math.random() < 0.68;
-    const cost = 4;
-    if (!success) {
-      setCountries(countries.map((c, i) => i !== activeIdx ? c : {
-        ...c,
-        budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
-        stability: Math.max(0, (c.stability ?? 60) - 5),
-        spy_logs: [{ id: Date.now(), text_fr: '🚨 ÉCHEC ! Vos agents ont été démasqués dans ' + targetName + ' (-4 Mds $, Stabilité -5).', text_en: '🚨 FAILED! Your agents were exposed in ' + targetName + ' (-4 B $, Stability -5).' }, ...(c.spy_logs || [])]
-      }));
-      return;
-    }
-
-    setCountries(countries.map((c, i) => {
-      if (i === activeIdx) {
-        const logTextFr = spyMission === 'tech'
-          ? ('🕵️ Vol de brevets réussi chez ' + targetName + ' : Croissance +0,35% !')
-          : (spyMission === 'sabotage'
-            ? ('💥 Sabotage industriel réussi chez ' + targetName + ' : leur croissance chute de -0,45% !')
-            : ('📢 Campagne de déstabilisation réussie chez ' + targetName + ' : leur stabilité chute de -8% !'));
-        const logTextEn = spyMission === 'tech'
-          ? ('🕵️ Tech theft succeeded in ' + targetName + ': Growth +0.35%!')
-          : (spyMission === 'sabotage'
-            ? ('💥 Industrial sabotage succeeded in ' + targetName + ': their growth drops -0.45%!')
-            : ('📢 Destabilization campaign succeeded in ' + targetName + ': their stability drops -8%!'));
-        return {
-          ...c,
-          budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
-          gdp_growth: spyMission === 'tech' ? Number((c.gdp_growth + 0.35).toFixed(2)) : c.gdp_growth,
-          spy_logs: [{ id: Date.now(), text_fr: logTextFr, text_en: logTextEn }, ...(c.spy_logs || [])]
-        };
-      }
-      if (c.name === targetName) {
-        return {
-          ...c,
-          gdp_growth: spyMission === 'sabotage' ? Number((c.gdp_growth - 0.45).toFixed(2)) : c.gdp_growth,
-          stability: spyMission === 'destab' ? Math.max(0, (c.stability ?? 60) - 8) : (c.stability ?? 60)
-        };
-      }
-      return c;
-    }));
-  };
-
-  return h('div', null,
-    // SECTION 1 : AGENCE DE NOTATION & FMI
-    h('div', { style: { ...box, borderColor: rating.color } },
-      h('h3', { style: { marginTop: 0, color: rating.color } },
-        (isEn ? '🏦 Sovereign Credit Rating: ' : '🏦 Note Souveraine (Agence de Notation) : ') + rating.grade
-      ),
-      h('p', { style: { fontSize: '13px', margin: '0 0 8px', color: '#e2e8f0' } }, isEn ? rating.desc_en : rating.desc_fr),
-      (rating.grade === 'BB' || rating.grade === 'CCC / D') && !current.imf_active && h('button', { onClick: requestIMFBailout, style: btn('#dc2626') },
-        isEn ? '🆘 Negotiate Emergency IMF Bailout' : '🆘 Négocier un Plan de Sauvetage FMI'
-      )
-    ),
-
-    // SECTION 2 : CONQUÊTE MARITIME & ZEE
-    h('div', { style: { ...box, borderColor: '#0284c7' } },
-      h('h3', { style: { marginTop: 0, color: '#38bdf8' } }, isEn ? '🌊 Maritime Conquest & Exclusive Economic Zones (EEZ)' : '🌊 Conquête Maritime & Zones Économiques Exclusives (ZEE)'),
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px' } },
-        MARITIME_ZONES.map((z) => {
+budget_spending: Number(((c.budget_spending || 168) + mp.cost).toFixed(1)),
+budget_revenue: Number(((c.budget_revenue || 160) + mp.rev_bonus).toFixed(1)),
+gdp_growth: Number((c.gdp_growth + mp.growth_bonus).toFixed(2)),
+inflation: Math.max(-4, Number((c.inflation + (mp.inf_bonus || 0)).toFixed(2))),
+stability: Math.min(100, Math.round((c.stability ?? 60) + mp.stab_bonus)),
+stock_index: Number(((c.stock_index || 1000) * (1 + mp.stock_pct / 100)).toFixed(1))
+}));
+};
+// 3. Plan de sauvetage FMI PROPORTIONNEL AU PIB
+const requestIMFBailout = () => {
+if (current.imf_active) {
+alert(isEn ? 'An IMF plan is already active!' : 'Un plan FMI est déjà en cours !');
+return;
+}
+const aidAmount = Math.max(1.5, Number((gdp * 0.04).toFixed(1)));
+const spendCut = Math.max(1.0, Number((gdp * 0.025).toFixed(1)));
+setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+...c,
+imf_active: true,
+budget_revenue: Number(((c.budget_revenue || 160) + aidAmount).toFixed(1)),
+budget_spending: Math.max(5, Number(((c.budget_spending || 168) - spendCut).toFixed(1))),
+debt_gdp: Math.max(0, Number(((c.debt_gdp || 55) - 8).toFixed(2))),
+stability: Math.max(5, (c.stability ?? 60) - 7)
+}));
+alert(isEn
+? ('🏦 Proportional IMF Bailout signed! +' + aidAmount + ' B $ aid (4% of GDP), -' + spendCut + ' B $ cuts, Debt -8%, Stability -7.')
+: ('🏦 Plan FMI proportionnel signé ! +' + aidAmount + ' Mds $ d’aide (4% de votre PIB), -' + spendCut + ' Mds $ de coupes, Dette -8%, Stabilité -7.'));
+};
+// 4. Recherche Scientifique & Technologies
+const researchTech = (tech) => {
+if (unlockedTechs.includes(tech.id)) return;
+setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+...c,
+unlocked_techs: [...unlockedTechs, tech.id],
+budget_spending: Number(((c.budget_spending || 168) + tech.cost).toFixed(1)),
+gdp_growth: Number((c.gdp_growth + (tech.growth || 0)).toFixed(2)),
+inflation: Math.max(-4, Number((c.inflation + (tech.inf || 0)).toFixed(2))),
+stability: Math.min(100, Math.round((c.stability ?? 60) + (tech.stab || 0))),
+stock_index: Number(((c.stock_index || 1000) * (1 + (tech.stock || 0) / 100)).toFixed(1))
+}));
+};
+// 5. Traités Commerciaux & Embargos
+const signTradeAction = () => {
+const targetName = tradePartner || countries.find((c) => c.name !== current.name)?.name;
+if (!targetName) return;
+setCountries(countries.map((c) => {
+if (c.name === current.name) {
+return {
+...c,
+gdp_growth: Number((c.gdp_growth + (tradeType === 'fta' ? 0.25 : -0.10)).toFixed(2)),
+budget_revenue: Number(((c.budget_revenue || 160) + (tradeType === 'fta' ? 2.5 : -1.5)).toFixed(1))
+};
+}
+if (c.name === targetName) {
+return {
+...c,
+gdp_growth: Number((c.gdp_growth + (tradeType === 'fta' ? 0.25 : -0.35)).toFixed(2)),
+budget_revenue: Number(((c.budget_revenue || 160) + (tradeType === 'fta' ? 2.5 : -3.0)).toFixed(1))
+};
+}
+return c;
+}));
+alert(tradeType === 'fta'
+? (isEn ? ('🤝 Free Trade Agreement signed with ' + targetName + '! (+0.25% Growth for both)') : ('🤝 Accord de Libre-Échange signé avec ' + targetName + ' ! (+0,25% Croissance pour les deux pays)'))
+: (isEn ? ('🚫 Total Trade Embargo imposed on ' + targetName + '!') : ('🚫 Embargo commercial total imposé à ' + targetName + ' !')));
+};
+// 6. Opération Secrète d'Espionnage
+const runSpyOperation = () => {
+const targetName = spyTarget || countries.find((c) => c.name !== current.name)?.name;
+if (!targetName) return;
+const success = Math.random() < 0.68;
+const cost = 4;
+if (!success) {
+setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+...c,
+budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
+stability: Math.max(0, (c.stability ?? 60) - 5),
+spy_logs: [{ id: Date.now(), text_fr: '🚨 ÉCHEC ! Vos agents ont été démasqués dans ' + targetName + ' (-4 Mds $, Stabilité -5).', text_en: '🚨 FAILED! Your agents were exposed in ' + targetName + ' (-4 B $, Stability -5).' }, ...(c.spy_logs || [])]
+}));
+return;
+}
+setCountries(countries.map((c, i) => {
+if (i === activeIdx) {
+const logTextFr = spyMission === 'tech'
+? ('🕵️ Vol de brevets réussi chez ' + targetName + ' : Croissance +0,35% !')
+: (spyMission === 'sabotage'
+? ('💥 Sabotage industriel réussi chez ' + targetName + ' : leur croissance chute de -0,45% !')
+: ('📢 Campagne de déstabilisation réussie chez ' + targetName + ' : leur stabilité chute de -8% !'));
+const logTextEn = spyMission === 'tech'
+? ('🕵️ Tech theft succeeded in ' + targetName + ': Growth +0.35%!')
+: (spyMission === 'sabotage'
+? ('💥 Industrial sabotage succeeded in ' + targetName + ': their growth drops -0.45%!')
+: ('📢 Destabilization campaign succeeded in ' + targetName + ': their stability drops -8%!'));
+return {
+...c,
+budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
+gdp_growth: spyMission === 'tech' ? Number((c.gdp_growth + 0.35).toFixed(2)) : c.gdp_growth,
+spy_logs: [{ id: Date.now(), text_fr: logTextFr, text_en: logTextEn }, ...(c.spy_logs || [])]
+};
+}
+if (c.name === targetName) {
+return {
+...c,
+gdp_growth: spyMission === 'sabotage' ? Number((c.gdp_growth - 0.45).toFixed(2)) : c.gdp_growth,
+stability: spyMission === 'destab' ? Math.max(0, (c.stability ?? 60) - 8) : (c.stability ?? 60)
+};
+}
+return c;
+}));
+};
+return h('div', null,
+// SECTION 1 : AGENCE DE NOTATION & FMI PROPORTIONNEL
+h('div', { style: { ...box, borderColor: rating.color } },
+h('h3', { style: { marginTop: 0, color: rating.color } },
+(isEn ? '🏦 Sovereign Credit Rating: ' : '🏦 Note Souveraine (Agence de Notation) : ') + rating.grade
+),
+h('p', { style: { fontSize: '13px', margin: '0 0 8px', color: '#e2e8f0' } }, isEn ? rating.desc_en : rating.desc_fr),
+(rating.grade === 'BB' || rating.grade === 'CCC / D') && !current.imf_active && h('button', { onClick: requestIMFBailout, style: btn('#dc2626') },
+isEn ? ('🆘 Negotiate IMF Bailout (+' + Math.max(1.5, Number((gdp * 0.04).toFixed(1))) + ' B $)') : ('🆘 Négocier un Plan FMI (+' + Math.max(1.5, Number((gdp * 0.04).toFixed(1))) + ' Mds $ adaptés à votre PIB)')
+)
+),
+// SECTION 2 : CONQUÊTE MARITIME (ASSAUT NAVAL +10% OU SABOTAGE SECRET)
+h('div', { style: { ...box, borderColor: '#0284c7' } },
+h('h3', { style: { marginTop: 0, color: '#38bdf8' } }, isEn ? '🌊 Maritime Conquest (Naval Assault +10% or Covert Sabotage)' : '🌊 Conquête Maritime & ZEE (Assaut Naval +10% ou Sabotage Secret)'),
+h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px' } },
+MARITIME_ZONES.map((z) => {
 const ownedByMe = claimedZEE.includes(z.id);
 const ownerOther = countries.find((c, i) => i !== activeIdx && (c.claimed_zee || []).includes(z.id));
+const price = getZonePrice(z);
 return h('div', { key: z.id, style: { background: '#020617', padding: '10px', borderRadius: '6px', border: '1px solid ' + (ownedByMe ? '#22c55e' : '#334155') } },
 h('strong', { style: { color: '#7dd3fc', display: 'block', fontSize: '13px' } }, isEn ? z.name_en : z.name_fr),
-h('div', { style: { fontSize: '11px', color: '#94a3b8', margin: '4px 0 6px' } },
-(isEn ? 'Req. Military: ' : 'Militaire requis : ') + z.req_mil + '/100 • Coût : ' + z.cost + ' Mds $ • +' + z.rev_bonus + ' Mds $/an, +' + z.growth_bonus + '% PIB'
+h('div', { style: { fontSize: '11px', color: '#94a3b8', margin: '4px 0 8px' } },
+(isEn ? 'Req. Military: ' : 'Militaire requis : ') + z.req_mil + '/100 • Coût : ' + price + ' Mds $ • +' + z.rev_bonus + ' Mds $/an, +' + z.growth_bonus + '% PIB'
 ),
 ownedByMe
 ? h('span', { style: { color: '#4ade80', fontSize: '12px', fontWeight: 'bold' } }, isEn ? '✅ Controlled by your Navy' : '✅ Contrôlée par votre Marine')
 : (ownerOther
-? h('span', { style: { color: '#f87171', fontSize: '12px' } }, (isEn ? '🔒 Controlled by ' : '🔒 Contrôlée par ') + ownerOther.name)
-: h('button', { onClick: () => claimSeaZone(z), style: btn('#0284c7') }, isEn ? 'Claim Maritime Zone' : 'Revendiquer cette zone'))
+? h('div', null,
+h('div', { style: { fontSize: '11px', color: '#fbbf24', marginBottom: '6px' } },
+(isEn ? 'Held by: ' : 'Détenue par : ') + ownerOther.name + ' (Militaire ' + (ownerOther.military_power || 50) + '/100)'
+),
+h('button', { onClick: () => claimOrAssaultSeaZone(z), style: btn('#dc2626') },
+(isEn ? '⚓ Naval Assault (' : '⚓ Assaut Naval (') + price + ' Mds $)'
+),
+h('button', { onClick: () => sabotageSeaZone(z, ownerOther), style: btn('#9333ea') },
+isEn ? '💣 Sabotage (5 B $)' : '💣 Saboter (5 Mds $)'
+)
+)
+: h('button', { onClick: () => claimOrAssaultSeaZone(z), style: btn('#0284c7') },
+(isEn ? 'Claim (' : 'Revendiquer (') + price + ' Mds $)'
+))
 );
 })
 )
 ),
-// SECTION 3 : GRANDS PROJETS NATIONAUX
+// SECTION 3 : TRAITÉS COMMERCIAUX & EMBARGOS
+countries.length > 1 && h('div', { style: { ...box, borderColor: '#10b981' } },
+h('h3', { style: { marginTop: 0, color: '#34d399' } }, isEn ? '🚢 International Trade Treaties & Embargoes' : '🚢 Traités Commerciaux & Embargos'),
+h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+h('select', { value: tradePartner || countries.find((c) => c.name !== current.name)?.name || '', onChange: (e) => setTradePartner(e.target.value), style: { ...inp, flex: 1 } },
+countries.filter((c) => c.name !== current.name).map((c) => h('option', { key: c.name, value: c.name }, c.name))
+),
+h('select', { value: tradeType, onChange: (e) => setTradeType(e.target.value), style: { ...inp, flex: 1 } },
+h('option', { value: 'fta' }, isEn ? 'Free Trade Agreement (+0.25% Growth)' : 'Accord de Libre-Échange (+0,25% Croissance)'),
+h('option', { value: 'embargo' }, isEn ? 'Total Trade Embargo (-0.35% Target Growth)' : 'Embargo Commercial Total (-0,35% Croissance cible)')
+)
+),
+h('button', { onClick: signTradeAction, style: btn('#059669') }, isEn ? 'Execute Trade Policy' : 'Appliquer ce traité')
+),
+// SECTION 4 : RECHERCHE SCIENTIFIQUE & TECHNOLOGIES
+h('div', { style: { ...box, borderColor: '#06b6d4' } },
+h('h3', { style: { marginTop: 0, color: '#22d3ee' } }, isEn ? '🔬 National Research & Tech Tree' : '🔬 Recherche Scientifique & Technologies'),
+h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px' } },
+TECH_TREE.map((t) => {
+const done = unlockedTechs.includes(t.id);
+return h('div', { key: t.id, style: { background: '#020617', padding: '10px', borderRadius: '6px', border: '1px solid ' + (done ? '#06b6d4' : '#334155') } },
+h('strong', { style: { color: '#67e8f9', display: 'block', fontSize: '13px' } }, isEn ? t.title_en : t.title_fr),
+h('div', { style: { fontSize: '11px', color: '#94a3b8', margin: '4px 0 6px' } },
+'Coût : ' + t.cost + ' Mds $ • +' + t.growth + '% PIB, +' + t.stock + '% Bourse'
+),
+done
+? h('span', { style: { color: '#22d3ee', fontSize: '12px', fontWeight: 'bold' } }, isEn ? '✅ Tech Unlocked' : '✅ Technologie Débloquée')
+: h('button', { onClick: () => researchTech(t), style: btn('#0891b2') }, isEn ? 'Research' : 'Lancer la recherche')
+);
+})
+)
+),
+// SECTION 5 : GRANDS PROJETS NATIONAUX
 h('div', { style: { ...box, borderColor: '#eab308' } },
 h('h3', { style: { marginTop: 0, color: '#facc15' } }, isEn ? '🏗️ National Megaprojects & Wonders' : '🏗️ Grands Projets Nationaux & Mégastructures'),
 h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px' } },
@@ -211,7 +389,7 @@ done
 })
 )
 ),
-// SECTION 4 : SERVICES SECRETS & ESPIONNAGE
+// SECTION 6 : SERVICES SECRETS & ESPIONNAGE
 countries.length > 1 && h('div', { style: { ...box, borderColor: '#a855f7' } },
 h('h3', { style: { marginTop: 0, color: '#d8b4fe' } }, isEn ? '🕵️ Intelligence Agency & Covert Operations' : '🕵️ Services Secrets & Opérations Clandestines'),
 h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
