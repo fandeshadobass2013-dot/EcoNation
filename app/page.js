@@ -192,6 +192,8 @@ export default function EcoNationApp() {
   const [codeInput, setCodeInput] = useState('');
   const [realTime, setRealTime] = useState('');
   const [openReqId, setOpenReqId] = useState(null);
+  const [adminNotes, setAdminNotes] = useState({});
+const [adminDecisions, setAdminDecisions] = useState([]);
   const [gameStartMs, setGameStartMs] = useState(() => Date.now());
 
   const [dilemmaTimer, setDilemmaTimer] = useState(DILEMMA_INTERVAL_SEC);
@@ -272,11 +274,12 @@ if (p.reforms) setReforms(p.reforms);
 if (p.messages) setMessages(p.messages);
 if (p.missions) setMissions(p.missions);
 if (p.weeklyNews) setWeeklyNews(p.weeklyNews);
+  if (p.adminDecisions) setAdminDecisions(p.adminDecisions);
 }
 }, []);
 useEffect(() => {
-localStorage.setItem('econation_v14', JSON.stringify({ gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews }));
-}, [gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews]);
+localStorage.setItem('econation_v14', JSON.stringify({ gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions }));
+}, [gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions]);
 const current = countries[activeIdx] || countries[0];
 const ownedProvMap = useMemo(() => {
 const map = {};
@@ -766,6 +769,8 @@ stock_history: [{ label: cal.shortLabel, stock: 1000 }]
 };
 setCountries([...countries, newCountry]);
 setPending(pending.filter((r) => r.id !== item.id));
+  const noteTxt = (adminNotes[item.id] || '').trim() || (isEn ? 'Welcome to EcoNation! Your nation has been approved.' : 'Bienvenue sur EcoNation ! Votre pays a été validé par les Admins.');
+setAdminDecisions([{ id: Date.now(), countryName: item.country_name, status: 'APPROVED', note: noteTxt, date: cal.shortLabel }, ...adminDecisions]);
 setSelectedProvs((prev) => prev.filter((p) => !freeProvs.includes(p)));
 setActiveIdx(countries.length);
 setTab('pays');
@@ -773,6 +778,12 @@ setTab('pays');
 alert((isEn ? 'Error: ' : 'Erreur : ') + err.message);
 }
 setLoading(false);
+};
+  const rejectCountry = (item) => {
+  const cal = getGameCalendar(gameStartMs, isEn);
+  const noteTxt = (adminNotes[item.id] || '').trim() || (isEn ? 'Request rejected by Admins. Please adjust your lore or provinces and try again.' : 'Demande refusée par les Admins. Veuillez modifier votre histoire ou vos provinces et réessayer.');
+  setAdminDecisions([{ id: Date.now(), countryName: item.country_name, status: 'REJECTED', note: noteTxt, date: cal.shortLabel }, ...adminDecisions]);
+  setPending(pending.filter((x) => x.id !== item.id));
 };
 const enactSliderReform = async () => {
  if (!current || !activeReformObj) return;
@@ -1300,6 +1311,17 @@ world
     h('div', { style: { background: '#1e293b', padding: '20px', borderRadius: '8px' } },
       tab === 'accueil' && h('form', { onSubmit: sendCountryReq },
         h('h2', null, isEn ? 'Country Creation Request' : 'Demande de création de Pays'),
+                             adminDecisions.length > 0 && h('div', { style: { ...box, borderColor: '#fbbf24', background: '#1e1b18' } },
+  h('h3', { style: { marginTop: 0, color: '#fbbf24' } }, isEn ? '📬 Admin Decisions & Messages' : '📬 Réponses & Messages des Admins'),
+  adminDecisions.slice(0, 5).map((dec) =>
+    h('div', { key: dec.id, style: { padding: '8px', marginBottom: '6px', borderRadius: '6px', background: '#0f172a', borderLeft: '4px solid ' + (dec.status === 'APPROVED' ? '#22c55e' : '#ef4444') } },
+      h('strong', { style: { color: dec.status === 'APPROVED' ? '#4ade80' : '#f87171' } },
+        (dec.status === 'APPROVED' ? (isEn ? '✅ APPROVED: ' : '✅ ACCEPTÉ : ') : (isEn ? '❌ REJECTED: ' : '❌ REFUSÉ : ')) + dec.countryName + ' (' + dec.date + ')'
+      ),
+      h('p', { style: { margin: '4px 0 0', fontSize: '13px', color: '#e2e8f0', whiteSpace: 'pre-line' } }, dec.note)
+    )
+  )
+),
         h('div', { style: { ...box, borderColor: '#0d9488' } },
           h('strong', null, (isEn ? 'Selected provinces on the map (' : 'Provinces sélectionnées sur la carte (') + selectedProvs.length + ') : '),
           selectedProvs.length === 0
@@ -1776,8 +1798,15 @@ h('p', null, h('strong', null, isEn ? 'People, army & traditions: ' : 'Peuple, a
 h('p', null, h('strong', null, isEn ? 'History: ' : 'Histoire : '), r.history_text)
 ),
 h('div', { style: { marginTop: '8px' } },
-h('button', { onClick: () => approveCountry(r), disabled: loading, style: btn('#16a34a') }, loading ? 'AI...' : (isEn ? 'Approve' : 'Accepter')),
-h('button', { onClick: () => setPending(pending.filter((x) => x.id !== r.id)), style: btn('#dc2626') }, isEn ? 'Reject' : 'Refuser')
+h('textarea', {
+  rows: 3,
+  placeholder: isEn ? 'Admin message to player (welcome note or reason for rejection)...' : 'Message de l’Admin au joueur (bienvenue sur le jeu ou raisons du refus en 3 lignes)...',
+  value: adminNotes[r.id] || '',
+  onChange: (e) => setAdminNotes({ ...adminNotes, [r.id]: e.target.value }),
+  style: inp
+}),
+h('button', { onClick: () => approveCountry(r), disabled: loading, style: btn('#16a34a') }, loading ? 'AI...' : (isEn ? 'Approve & Send Message' : 'Accepter & Envoyer message')),
+h('button', { onClick: () => rejectCountry(r), style: btn('#dc2626') }, isEn ? 'Reject & Send Reason' : 'Refuser & Envoyer motif')
 )
 )
 )
