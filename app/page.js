@@ -339,29 +339,38 @@ const oldDeficitPct = Number(((-oldBalance / gdp) * 100).toFixed(2));
 const isRevolting = (c.stability ?? 70) < 15;
 const isAuthoritarian = (c.authoritarian_level || 0) > 0;
 const revoltFactor = isRevolting ? (isAuthoritarian ? 2 : 1) : 0;
-const naturalDriftG = (!world.crisis_active && !c.active_war) ? 0.03 * daysPassed : 0;
-const naturalDriftI = (!world.crisis_active && !c.active_war) ? 0.04 * daysPassed : 0;
-const targetGrowth = (world.crisis_active ? -2.5 : 3.2) - (world.central_bank_rate - 3.5) * 0.15;
-const growthReversion = (targetGrowth - c.gdp_growth) * 0.04 * daysPassed;
-const newGrowth = Math.max(-15, Math.min(14, Number((c.gdp_growth + growthReversion + naturalDriftG - revoltFactor * 1.0 * daysPassed + (Math.random() - 0.45) * 0.05).toFixed(2))));
-const targetInf = (world.crisis_active ? -0.5 : 3.0) + (newGrowth - 2.0) * 0.20 - (world.central_bank_rate - 3.5) * 0.15;
-const infReversion = (targetInf - c.inflation) * 0.04 * daysPassed;
 const revoltInfHit = (isRevolting && isAuthoritarian) ? 1.5 * daysPassed : 0;
-const newInf = Math.max(-4, Math.min(30, Number((c.inflation + infReversion + naturalDriftI + revoltInfHit + (Math.random() - 0.45) * 0.05).toFixed(2))));
+const newGrowth = world.crisis_active
+  ? Math.max(-15, Number((c.gdp_growth - 0.15 * daysPassed).toFixed(2)))
+  : (c.active_war
+      ? Number((c.gdp_growth - 0.05 * daysPassed).toFixed(2))
+      : Math.min(12, Number((c.gdp_growth + 0.02 * daysPassed - revoltFactor * 1.0 * daysPassed).toFixed(2))));
+
+const newInf = world.crisis_active
+  ? Math.max(-4, Number((c.inflation - 0.10 * daysPassed).toFixed(2)))
+  : Math.min(30, Number((c.inflation + 0.02 * daysPassed + revoltInfHit).toFixed(2)));
+
 const targetUnemp = Math.max(2, Math.min(28, 6.2 - (newGrowth - 2.0) * 0.55 + (world.central_bank_rate - 3.5) * 0.18));
 const unempReversion = (targetUnemp - c.unemployment) * 0.10 * daysPassed;
 const revoltUnempHit = (isRevolting && isAuthoritarian) ? 1.5 * daysPassed : 0;
-const newUnemp = Math.max(1.5, Math.min(35, Number((c.unemployment + unempReversion + revoltUnempHit + (Math.random() - 0.5) * 0.06).toFixed(2))));
+const newUnemp = Math.max(1.5, Math.min(35, Number((c.unemployment + unempReversion + revoltUnempHit).toFixed(2))));
+
 const newRate = calcRealisticBondRate(world.central_bank_rate, newGrowth, oldDeficitPct, debt);
 const debtCostFactor = c.debt_cost_multiplier || 1.0;
 const dailyInterestCost = Number(((debt / 100) * gdp * (newRate / 100) * debtCostFactor * (0.0056 * daysPassed)).toFixed(2));
+
 const growthDiff = Number((newGrowth - c.gdp_growth).toFixed(2));
-      const growthRevDelta = growthDiff >= 0 ? growthDiff * 4 : growthDiff * 3;
-      const newRev = Math.max(10, Number((rev + growthRevDelta).toFixed(1)));
-const revoltDeficitHit = (isRevolting && isAuthoritarian) ? 12 * daysPassed : 0;
-const newSpend = Number((spend + dailyInterestCost + revoltDeficitHit).toFixed(1));
-const newBalance = Number((newRev - newSpend).toFixed(1));
+const growthRevDelta = Number((growthDiff * 4).toFixed(2));
+const newRev = Math.max(10, Number((rev + growthRevDelta).toFixed(1)));
+
 const nowMs = Date.now();
+const expiredTempCosts = (c.temp_costs || []).filter((tc) => tc.expiresAt <= nowMs);
+const activeTempCosts = (c.temp_costs || []).filter((tc) => tc.expiresAt > nowMs);
+const expiredRefund = expiredTempCosts.reduce((sum, tc) => sum + (Number(tc.amount) || 0), 0);
+
+const revoltDeficitHit = (isRevolting && isAuthoritarian) ? 12 * daysPassed : 0;
+const newSpend = Math.max(10, Number((spend + dailyInterestCost + revoltDeficitHit - expiredRefund).toFixed(1)));
+
 const activeReps = (c.war_reparations || []).filter((rep) => rep.expiresAt > nowMs);
 let repNetBudget = 0;
 activeReps.forEach((rep) => {
@@ -369,7 +378,7 @@ activeReps.forEach((rep) => {
   if (rep.payer === c.name) repNetBudget -= Number(rep.amount) || 0;
 });
 const finalRevWithRep = Math.max(10, Number((newRev + Math.max(0, repNetBudget)).toFixed(1)));
-const finalSpendWithRep = Number((newSpend + Math.max(0, -repNetBudget)).toFixed(1));
+const finalSpendWithRep = Math.max(10, Number((newSpend + Math.max(0, -repNetBudget)).toFixed(1)));
 const finalBalanceWithRep = Number((finalRevWithRep - finalSpendWithRep).toFixed(1));
 
 let updatedWar = c.active_war ? { ...c.active_war } : null;
@@ -438,6 +447,7 @@ const newGdp = Math.max(10, Number((gdp * (1 + (newGrowth / 100) * (daysPassed /
         budget_revenue: finalRevWithRep,
         budget_spending: finalSpendWithRep,
         war_reparations: activeReps,
+        temp_costs: activeTempCosts,
         active_war: updatedWar,
         stability: warRevoltTriggered ? Math.max(10, (c.stability ?? 60) - 15) : (c.stability ?? 60),
         gdp_billions: newGdp,
@@ -841,7 +851,9 @@ const newStab = Math.min(100, Math.max(0, Math.round((c.stability ?? 70) + rawSt
 const revoltJustStarted = newStab < 15 && (c.stability ?? 70) >= 15;
 const isAuth = (c.authoritarian_level || 0) > 0;
 const mult = isAuth ? 2 : 1;
-const newGrowth = Number((c.gdp_growth + (imp.gdp_delta || 0) - (revoltJustStarted ? 1.0 * mult : 0)).toFixed(2));
+const growthChange = Number(((imp.gdp_delta || 0) - (revoltJustStarted ? 1.0 * mult : 0)).toFixed(2));
+const newGrowth = Number((c.gdp_growth + growthChange).toFixed(2));
+const finalRevWithGrowth = Math.max(10, Number((newRev + growthChange * 4).toFixed(1)));
 const newInf = Math.max(-4, Number((c.inflation + (imp.inflation_delta || 0) + (revoltJustStarted && isAuth ? 1.5 : 0)).toFixed(2)));
 const newUnemp = Math.max(0.5, Number((c.unemployment + (imp.unemployment_delta || 0) + (revoltJustStarted && isAuth ? 1.5 : 0)).toFixed(2)));
 const finalSpend = revoltJustStarted && isAuth ? Number((newSpend + 12).toFixed(1)) : newSpend;
@@ -871,7 +883,7 @@ sh.push({ label: cal.shortLabel, stock: newStock });
 return {
 ...c,
 reform_levels: { ...(c.reform_levels || {}), [activeReformObj.id]: sliderVal },
-budget_revenue: newRev,
+budget_revenue: finalRevWithGrowth,
 budget_spending: finalSpend,
 gdp_growth: newGrowth,
 inflation: newInf,
@@ -1697,7 +1709,7 @@ isEn
 : ('Semaine #' + (gameCal.weekIndex + 1) + ' • Remis à zéro automatiquement chaque semaine réelle')
 )
 ),
-h('button', { onClick: () => runDailyTick(1, true), style: btn('#0284c7') }, isEn ? '⏩ Simulate +1 Day (Test)' : '⏩ Simuler +1 Jour (Test)')
+h('button', { onClick: () => runDailyTick(1, true), style: btn('#0284c7') }, isEn ? '⏩ Simulate 1 Week (Test)' : '⏩ Simuler 1 semaine (Test)')
 ),
 h(LineChart, { title: isEn ? '1. GDP Growth (%)' : '1. Croissance du PIB (%)', unit: '%', data: current.macro_history, worldData: worldMacroHistory, dataKey: 'gdp_growth', color: '#4ade80', isEn, zeroLine: true }),
 h(LineChart, { title: isEn ? '2. Inflation Rate (%)' : '2. Taux d’Inflation (%)', unit: '%', data: current.macro_history, worldData: worldMacroHistory, dataKey: 'inflation', color: '#fb923c', isEn, zeroLine: true }),
