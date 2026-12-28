@@ -258,28 +258,62 @@ economy_text: '',
 people_and_neighbors_lore: '',
 history_text: ''
 });
-useEffect(() => {
-const s = localStorage.getItem('econation_v14') || localStorage.getItem('econation_v13') || localStorage.getItem('econation_v12');
-if (s) {
-const p = JSON.parse(s);
-if (p.gameStartMs) setGameStartMs(p.gameStartMs);
-if (p.world) {
-setWorld(p.world);
-if (typeof p.world.central_bank_rate === 'number') setAdminRateInput(p.world.central_bank_rate);
-}
-if (p.countries) setCountries(p.countries);
-if (p.deletedCountries) setDeletedCountries(p.deletedCountries);
-if (p.pending) setPending(p.pending);
-if (p.reforms) setReforms(p.reforms);
-if (p.messages) setMessages(p.messages);
-if (p.missions) setMissions(p.missions);
-if (p.weeklyNews) setWeeklyNews(p.weeklyNews);
-  if (p.adminDecisions) setAdminDecisions(p.adminDecisions);
-}
-}, []);
-useEffect(() => {
-localStorage.setItem('econation_v14', JSON.stringify({ gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions }));
-}, [gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions]);
+ const [cloudReady, setCloudReady] = useState(false);
+
+  const applySharedState = (p) => {
+    if (!p) return;
+    if (p.gameStartMs) setGameStartMs(p.gameStartMs);
+    if (p.world) {
+      setWorld(p.world);
+      if (typeof p.world.central_bank_rate === 'number') setAdminRateInput(p.world.central_bank_rate);
+    }
+    if (p.countries) setCountries(p.countries);
+    if (p.deletedCountries) setDeletedCountries(p.deletedCountries);
+    if (p.pending) setPending(p.pending);
+    if (p.reforms) setReforms(p.reforms);
+    if (p.messages) setMessages(p.messages);
+    if (p.missions) setMissions(p.missions);
+    if (p.weeklyNews) setWeeklyNews(p.weeklyNews);
+    if (p.adminDecisions) setAdminDecisions(p.adminDecisions);
+  };
+
+  useEffect(() => {
+    let active = true;
+    async function syncFromServer(isInitial = false) {
+      try {
+        const res = await fetch('/api/world', { cache: 'no-store' });
+        const data = await res.json();
+        if (!active) return;
+        if (data && !data.empty && data.state) {
+          applySharedState(data.state);
+        } else if (isInitial) {
+          const s = localStorage.getItem('econation_v14');
+          if (s) applySharedState(JSON.parse(s));
+        }
+      } catch (e) {
+        if (isInitial) {
+          const s = localStorage.getItem('econation_v14');
+          if (s) applySharedState(JSON.parse(s));
+        }
+      } finally {
+        if (isInitial && active) setCloudReady(true);
+      }
+    }
+    syncFromServer(true);
+    const poll = setInterval(() => syncFromServer(false), 6000);
+    return () => { active = false; clearInterval(poll); };
+  }, []);
+
+  useEffect(() => {
+    if (!cloudReady) return;
+    const payload = { gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions };
+    localStorage.setItem('econation_v14', JSON.stringify(payload));
+    fetch('/api/world', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state: payload })
+    }).catch(() => {});
+  }, [cloudReady, gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions]);
 const current = countries[activeIdx] || countries[0];
 const ownedProvMap = useMemo(() => {
 const map = {};
