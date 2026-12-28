@@ -214,7 +214,7 @@ export default function WorldMap({
       onClick: handleCanvasClick,
       onMouseMove: handleCanvasMove,
       onMouseLeave: () => setHoveredProv(null),
-      style: { width: '100%', height: '460px', borderRadius: '8px', border: '2px solid #38bdf8', display: 'block', marginBottom: '12px', cursor: hoveredProv && !hoverOwner ? 'pointer' : 'default' }
+      style: { width: '100%', height: '680px', borderRadius: '8px', border: '2px solid #38bdf8', display: 'block', marginBottom: '12px', cursor: hoveredProv && !hoverOwner ? 'pointer' : 'default' }
     }),
     selectedProvs.length > 0 && h('div', { style: { ...box, borderColor: '#f43f5e' } },
       h('strong', null, (isEn ? 'Selected provinces (' : 'Provinces choisies (') + selectedProvs.length + ') : '),
