@@ -121,6 +121,9 @@ export default function Innovation1({
   countries,
   activeIdx,
   setCountries,
+  allProvinces,
+  ownedProvMap,
+  isAdmin,
   isEn,
   box,
   inp,
@@ -130,6 +133,76 @@ export default function Innovation1({
   const [spyMission, setSpyMission] = useState('tech');
   const [tradePartner, setTradePartner] = useState('');
   const [tradeType, setTradeType] = useState('fta');
+  const [expProvsInput, setExpProvsInput] = useState('');
+  const [expReason, setExpReason] = useState('');
+
+  React.useEffect(() => {
+    if (!countries || countries.length === 0) return;
+    const now = Date.now();
+    let changed = false;
+    const updated = countries.map((c) => {
+      const annex = c.peaceful_annexation;
+      if (!annex || !annex.remaining || annex.remaining.length === 0) return c;
+      const total = annex.totalCount || annex.remaining.length;
+      const elapsedRatio = Math.min(1, Math.max(0, (now - annex.startedMs) / (7 * 24 * 60 * 60 * 1000)));
+      const shouldHaveGranted = Math.floor(elapsedRatio * total);
+      const alreadyGranted = total - annex.remaining.length;
+      const toGrantNow = Math.max(0, shouldHaveGranted - alreadyGranted);
+      if (toGrantNow <= 0) return c;
+      changed = true;
+      const grantedSlice = annex.remaining.slice(0, toGrantNow);
+      const rest = annex.remaining.slice(toGrantNow);
+      return {
+        ...c,
+        provinces: [...(c.provinces || []), ...grantedSlice],
+        peaceful_annexation: rest.length > 0 ? { ...annex, remaining: rest } : null
+      };
+    });
+    if (changed) setCountries(updated);
+  }, [countries]);
+
+  const submitExpansionRequest = () => {
+    const rawNames = expProvsInput.split(',').map((s) => s.trim()).filter(Boolean);
+    if (rawNames.length === 0 || !expReason.trim()) {
+      alert(isEn ? 'Enter neutral province names and a 3-line justification!' : 'Indiquez des provinces neutres et une justification de 3 lignes !');
+      return;
+    }
+    const validNeutral = rawNames.filter((pName) => {
+      const exists = (allProvinces || []).some((p) => p.name.toLowerCase() === pName.toLowerCase());
+      const taken = ownedProvMap && ownedProvMap[pName];
+      return exists && !taken;
+    });
+    if (validNeutral.length === 0) {
+      alert(isEn ? 'None of these provinces are free neutral provinces!' : 'Aucune de ces provinces n’est une province neutre libre valide !');
+      return;
+    }
+    const reqObj = { id: Date.now(), provinces: validNeutral, reason: expReason.trim(), status: 'PENDING' };
+    setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+      ...c,
+      expansion_requests: [reqObj, ...(c.expansion_requests || [])]
+    }));
+    setExpProvsInput('');
+    setExpReason('');
+    alert(isEn ? 'Peaceful expansion request sent to Admins!' : 'Demande d’expansion pacifique envoyée aux Admins !');
+  };
+
+  const handleAdminExpansion = (countryName, reqId, approve) => {
+    setCountries(countries.map((c) => {
+      if (c.name !== countryName) return c;
+      const req = (c.expansion_requests || []).find((r) => r.id === reqId);
+      const nextReqs = (c.expansion_requests || []).filter((r) => r.id !== reqId);
+      if (!approve || !req) return { ...c, expansion_requests: nextReqs };
+      return {
+        ...c,
+        expansion_requests: nextReqs,
+        peaceful_annexation: {
+          startedMs: Date.now(),
+          totalCount: req.provinces.length,
+          remaining: req.provinces
+        }
+      };
+    }));
+  };
 
   if (!current) return null;
 
@@ -375,6 +448,39 @@ return c;
 }));
 };
 return h('div', null,
+         h('div', { style: { ...box, borderColor: '#38bdf8', background: '#0c4a6e' } },
+      h('h3', { style: { marginTop: 0, color: '#7dd3fc' } }, isEn ? '🗺️ Peaceful Territorial Expansion (1-Week Progressive Annexation)' : '🗺️ Expansion Pacifique des Provinces (Annexion progressive sur 1 semaine)'),
+      current.peaceful_annexation && h('div', { style: { background: '#020617', padding: '8px', borderRadius: '6px', marginBottom: '8px', fontSize: '12px', color: '#4ade80' } },
+        (isEn ? '⏳ Progressive annexation in progress: ' : '⏳ Annexion progressive en cours : ') +
+        (current.peaceful_annexation.totalCount - current.peaceful_annexation.remaining.length) + ' / ' + current.peaceful_annexation.totalCount +
+        (isEn ? ' provinces integrated (completed over 7 real days).' : ' provinces intégrées (fin sous 7 jours réels).')
+      ),
+      h('input', {
+        placeholder: isEn ? 'Neutral province names separated by commas (e.g. Europa-012, Europa-013)...' : 'Noms exacts des provinces neutres séparés par des virgules (ex: Europa-012, Europa-013)...',
+        value: expProvsInput,
+        onChange: (e) => setExpProvsInput(e.target.value),
+        style: inp
+      }),
+      h('textarea', {
+        rows: 3,
+        placeholder: isEn ? '3-line justification for Admins (historical ties, development plan, local agreement)...' : 'Justification en 3 lignes pour les Admins (liens historiques, projet de développement, accord local)...',
+        value: expReason,
+        onChange: (e) => setExpReason(e.target.value),
+        style: inp
+      }),
+      h('button', { onClick: submitExpansionRequest, style: btn('#0284c7') }, isEn ? '📜 Send Expansion Request to Admins' : '📜 Envoyer la demande d’expansion aux Admins'),
+      isAdmin && countries.some((c) => (c.expansion_requests || []).length > 0) && h('div', { style: { marginTop: '10px', paddingTop: '8px', borderTop: '1px solid #38bdf8' } },
+        h('strong', { style: { color: '#fbbf24', display: 'block', marginBottom: '6px' } }, isEn ? '🛡️ Admin Validation — Pending Province Requests:' : '🛡️ Validation Admin — Demandes de Provinces en attente :'),
+        countries.map((c) => (c.expansion_requests || []).map((req) =>
+          h('div', { key: req.id, style: { background: '#020617', padding: '8px', borderRadius: '6px', marginBottom: '6px', fontSize: '12px' } },
+            h('strong', { style: { color: '#38bdf8' } }, c.name + ' ➔ ' + req.provinces.join(', ')),
+            h('p', { style: { margin: '4px 0', color: '#e2e8f0', whiteSpace: 'pre-line' } }, req.reason),
+            h('button', { onClick: () => handleAdminExpansion(c.name, req.id, true), style: btn('#16a34a') }, isEn ? 'Approve (7-Day Annexation)' : 'Accepter (Annexion sur 7 jours)'),
+            h('button', { onClick: () => handleAdminExpansion(c.name, req.id, false), style: btn('#dc2626') }, isEn ? 'Reject' : 'Refuser')
+          )
+        ))
+      )
+    ),
 // SECTION 1 : AGENCE DE NOTATION & FMI PROPORTIONNEL
 h('div', { style: { ...box, borderColor: rating.color } },
 h('h3', { style: { marginTop: 0, color: rating.color } },
