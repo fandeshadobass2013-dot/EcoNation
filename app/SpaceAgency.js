@@ -1,8 +1,10 @@
 'use client';
 import React, { useState } from 'react';
+import { REFORMS_200 } from './worldData';
 
 const h = React.createElement;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const ONE_REAL_MONTH_MS = 30 * ONE_DAY_MS;
 
 const SPACE_TIERS = [
   {
@@ -12,7 +14,7 @@ const SPACE_TIERS = [
     desc_fr: 'Télécoms, GPS et renseignement orbital (+15% efficacité en guerre). Bonus achèvement : +0,25% Croissance, -0,20% Inflation, +3% Bourse.',
     desc_en: 'Telecoms, GPS & orbital intel (+15% war efficiency). Completion bonus: +0.25% Growth, -0.20% Inflation, +3% Stock Market.',
     req_space_budget: 6,
-    launch_cost: 10,
+    launch_cost: 16,
     real_days: 1,
     growth_bonus: 0.25,
     inf_bonus: -0.20,
@@ -26,7 +28,7 @@ const SPACE_TIERS = [
     desc_fr: 'Laboratoire en apesanteur et matériaux avancés. Bonus achèvement : +0,45% Croissance, -0,35% Inflation, +4 Stabilité, +5% Bourse.',
     desc_en: 'Zero-G lab & advanced materials. Completion bonus: +0.45% Growth, -0.35% Inflation, +4 Stability, +5% Stock Market.',
     req_space_budget: 15,
-    launch_cost: 22,
+    launch_cost: 35,
     real_days: 2,
     growth_bonus: 0.45,
     inf_bonus: -0.35,
@@ -40,7 +42,7 @@ const SPACE_TIERS = [
     desc_fr: 'Extraction énergétique lunaire. Bonus achèvement : +0,75% Croissance, -0,65% Inflation, +6 Stabilité, +8% Bourse.',
     desc_en: 'Lunar energy extraction. Completion bonus: +0.75% Growth, -0.65% Inflation, +6 Stability, +8% Stock Market.',
     req_space_budget: 24,
-    launch_cost: 40,
+    launch_cost: 64,
     real_days: 3,
     growth_bonus: 0.75,
     inf_bonus: -0.65,
@@ -54,7 +56,7 @@ const SPACE_TIERS = [
     desc_fr: 'Abondance de platine et terres rares. Bonus achèvement : +1,10% Croissance, -0,95% Inflation, +8 Stabilité, +12% Bourse.',
     desc_en: 'Abundance of platinum & rare earths. Completion bonus: +1.10% Growth, -0.95% Inflation, +8 Stability, +12% Stock Market.',
     req_space_budget: 33,
-    launch_cost: 65,
+    launch_cost: 104,
     real_days: 5,
     growth_bonus: 1.10,
     inf_bonus: -0.95,
@@ -68,7 +70,7 @@ const SPACE_TIERS = [
     desc_fr: 'Premier établissement humain permanent sur Mars. Bonus achèvement : +1,60% Croissance, -1,40% Inflation, +15 Stabilité, +18% Bourse.',
     desc_en: 'First permanent human settlement on Mars. Completion bonus: +1.60% Growth, -1.40% Inflation, +15 Stability, +18% Stock Market.',
     req_space_budget: 42,
-    launch_cost: 95,
+    launch_cost: 152,
     real_days: 7,
     growth_bonus: 1.60,
     inf_bonus: -1.40,
@@ -93,8 +95,8 @@ export default function SpaceAgency({
 
   if (!current) return null;
 
-  // Budget spatial actuel issu de la réforme REF-069 (Agence spatiale nationale)
- const spaceBudget = current.reform_levels?.['REF-065'] ?? 5;
+  const spaceRef = REFORMS_200.find((r) => (r.title_fr || '').toLowerCase().includes('agence spatiale'));
+  const spaceBudget = spaceRef ? (current.reform_levels?.[spaceRef.id] ?? spaceRef.defaultValue) : 5;
   const completedTier = current.space_tier || 0;
   const activeProject = current.space_project || null;
 
@@ -105,14 +107,16 @@ export default function SpaceAgency({
     }
     if (spaceBudget < tierObj.req_space_budget) {
       alert(isEn
-        ? ('Insufficient Space Agency budget! Increase "National space agency" reform to at least ' + tierObj.req_space_budget + ' B $ first.')
-        : ('Budget de l’Agence Spatiale insuffisant ! Augmentez d’abord la réforme "Agence spatiale nationale" à au moins ' + tierObj.req_space_budget + ' Mds $ (actuel : ' + spaceBudget + ' Mds $).'));
+        ? ('Insufficient Space Agency budget! Increase "National Space Agency" reform to at least ' + tierObj.req_space_budget + ' B $ first.')
+        : ('Budget insuffisant ! Augmentez d’abord la réforme "Agence Spatiale Nationale" à au moins ' + tierObj.req_space_budget + ' Mds $ (actuel : ' + spaceBudget + ' Mds $).'));
       return;
     }
     const endMs = Date.now() + tierObj.real_days * ONE_DAY_MS;
+    const costExpiresAt = Date.now() + ONE_REAL_MONTH_MS;
     setCountries(countries.map((c, i) => i !== activeIdx ? c : {
       ...c,
       budget_spending: Number(((c.budget_spending || 168) + tierObj.launch_cost).toFixed(1)),
+      temp_costs: [...(c.temp_costs || []), { label: tierObj.title_fr, amount: tierObj.launch_cost, expiresAt: costExpiresAt }],
       space_project: { tier: tierObj.tier, endMs, startedMs: Date.now() }
     }));
   };
@@ -122,7 +126,6 @@ export default function SpaceAgency({
     const tierObj = SPACE_TIERS.find((t) => t.tier === activeProject.tier);
     if (!tierObj) return;
 
-    // Bonus de pionnier si premier pays au monde à atteindre ce palier
     const isFirstInWorld = !countries.some((c, i) => i !== activeIdx && (c.space_tier || 0) >= tierObj.tier);
     const pioneerStab = isFirstInWorld ? 5 : 0;
 
@@ -142,6 +145,7 @@ export default function SpaceAgency({
   };
 
   const launchProbeAI = async () => {
+    const probeCost = 7; // +120% par rapport aux 3 Mds initiaux
     setLoading(true);
     try {
       const res = await fetch('/api/ai', {
@@ -158,9 +162,11 @@ export default function SpaceAgency({
       });
       const out = await res.json();
       if (out.error) throw new Error(out.error);
+      const costExpiresAt = Date.now() + ONE_REAL_MONTH_MS;
       setCountries(countries.map((c, i) => i !== activeIdx ? c : {
         ...c,
-        budget_spending: Number(((c.budget_spending || 168) + 3).toFixed(1)),
+        budget_spending: Number(((c.budget_spending || 168) + probeCost).toFixed(1)),
+        temp_costs: [...(c.temp_costs || []), { label: 'Sonde ' + probeTarget, amount: probeCost, expiresAt: costExpiresAt }],
         gdp_growth: Number((c.gdp_growth + 0.08).toFixed(2)),
         inflation: Math.max(-4, Number((c.inflation - 0.05).toFixed(2))),
         stability: Math.min(100, (c.stability ?? 60) + 2),
@@ -183,11 +189,8 @@ export default function SpaceAgency({
         (isEn ? 'Current Space Tier: ' : 'Palier Spatial atteint : '),
         h('strong', { style: { color: '#4ade80' } }, completedTier + ' / 5'),
         ' • ',
-        (isEn ? 'Annual Space Agency Budget: ' : 'Budget annuel Agence Spatiale : '),
+        (isEn ? 'National Space Agency Budget: ' : 'Budget "Agence Spatiale Nationale" : '),
         h('strong', { style: { color: '#fbbf24' } }, spaceBudget + (isEn ? ' B $' : ' Mds $'))
-      ),
-      completedTier >= 1 && h('div', { style: { fontSize: '12px', color: '#93c5fd' } },
-        isEn ? '🛰️ Orbital Defense Active: +15% military intelligence bonus during wars!' : '🛰️ Défense Orbitale Active : vos satellites espions renforcent vos opérations militaires !'
       )
     ),
 
@@ -203,15 +206,15 @@ export default function SpaceAgency({
     nextTier && !activeProject && h('div', { style: { ...box, borderColor: '#38bdf8' } },
       h('h4', { style: { marginTop: 0, color: '#38bdf8' } }, (isEn ? 'Next Objective — ' : 'Prochain Objectif — ') + (isEn ? nextTier.title_en : nextTier.title_fr)),
       h('p', { style: { fontSize: '13px', color: '#cbd5e1', margin: '0 0 8px' } }, isEn ? nextTier.desc_en : nextTier.desc_fr),
-      h('div', { style: { fontSize: '12px', color: '#fbbf24', marginBottom: '8px' } },
-(isEn ? 'Requirements: Space Budget ≥ ' : 'Conditions : Budget Spatial ≥ ') + nextTier.req_space_budget + (isEn ? ' B $ • Launch Cost: ' : ' Mds $ • Coût de lancement : ') + nextTier.launch_cost + (isEn ? ' B $ • Real duration: ' : ' Mds $ • Durée réelle : ') + nextTier.real_days + (isEn ? ' day(s)' : ' jour(s)')
+h('div', { style: { fontSize: '12px', color: '#fbbf24', marginBottom: '8px' } },
+(isEn ? 'Requirements: "National Space Agency" ≥ ' : 'Conditions : "Agence Spatiale Nationale" ≥ ') + nextTier.req_space_budget + (isEn ? ' B $ • One-time Launch Cost (1 real month): ' : ' Mds $ • Coût unique (pendant 1 vrai mois) : ') + nextTier.launch_cost + (isEn ? ' B $ • Duration: ' : ' Mds $ • Durée : ') + nextTier.real_days + (isEn ? ' day(s)' : ' jour(s)')
 ),
 h('button', {
 onClick: () => startTierProject(nextTier),
 style: btn(spaceBudget >= nextTier.req_space_budget ? '#4f46e5' : '#475569')
 }, spaceBudget >= nextTier.req_space_budget
 ? (isEn ? '🚀 Launch Program' : '🚀 Lancer le programme (' + nextTier.real_days + ' j)')
-: (isEn ? '🔒 Increase Space Budget first' : '🔒 Augmentez le Budget Spatial (Réforme REF-069)'))
+: (isEn ? '🔒 Increase "National Space Agency" budget first' : '🔒 Augmentez "Agence Spatiale Nationale" à ' + nextTier.req_space_budget + ' Mds $'))
 ),
 h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px', marginBottom: '12px' } },
 SPACE_TIERS.map((t) => {
@@ -232,7 +235,7 @@ h('option', { value: 'Lacs de méthane de Titan (Saturne)' }, isEn ? 'Methane la
 h('option', { value: 'Astéroïde métallique Psyché-16' }, isEn ? 'Metallic asteroid Psyche-16' : 'Astéroïde métallique Psyché-16')
 ),
 h('button', { onClick: launchProbeAI, disabled: loading, style: btn('#9333ea') },
-loading ? (isEn ? 'Transmitting data...' : 'Analyse télémétrie IA...') : (isEn ? '🛰️ Launch Probe (3 B $)' : '🛰️ Lancer la sonde (3 Mds $)')
+loading ? (isEn ? 'Transmitting data...' : 'Analyse télémétrie IA...') : (isEn ? '🛰️ Launch Probe (7 B $ for 1 month)' : '🛰️ Lancer la sonde (7 Mds $ pendant 1 mois)')
 ),
 (current.space_discoveries || []).map((d) =>
 h('div', { key: d.id, style: { marginTop: '8px', padding: '8px', background: '#020617', borderRadius: '6px', border: '1px solid #334155', fontSize: '12px' } },
