@@ -268,23 +268,55 @@ const UNIQUE_REFORMS_RAW = [
 ['Agriculture & Culture', 'Agriculture & Culture', 'Budget des fédérations sportives et préparation olympique', 'Sports federations & Olympic preparation budget', 'Mds $', 'B $', 0, 15, 1, 2, 0.05, 1.0],
 ['Agriculture & Culture', 'Agriculture & Culture', 'Quotas de diffusion d’œuvres culturelles nationales', 'National cultural content broadcast quotas', '%', '%', 0, 80, 10, 40, 0.05, 0],
 ];
+export function scaleReformForCountry(ref, gdpBillions) {
+  if (!ref) return ref;
+  const isBillions = ref.unit_fr === 'Mds $';
+  const sizeRatio = Math.max(0.25, Math.min(2.5, (Number(gdpBillions) || 450) / 450));
+  if (!isBillions) {
+    return ref;
+  }
+  const newMax = Math.max(ref.min + ref.step, Math.round(ref.max * sizeRatio));
+  const newDef = Math.min(newMax, Math.max(ref.min, Math.round(ref.defaultValue * sizeRatio)));
+  return {
+    ...ref,
+    max: newMax,
+    defaultValue: newDef
+  };
+}
+
+export function scaleReformForCountry(ref, gdpBillions) {
+  if (!ref) return ref;
+  const isBillions = ref.unit_fr === 'Mds $';
+  const sizeRatio = Math.max(0.25, Math.min(2.5, (Number(gdpBillions) || 450) / 450));
+  if (!isBillions) {
+    return ref;
+  }
+  const newMax = Math.max(ref.min + ref.step, Math.round(ref.max * sizeRatio));
+  const newDef = Math.min(newMax, Math.max(ref.min, Math.round(ref.defaultValue * sizeRatio)));
+  return {
+    ...ref,
+    max: newMax,
+    defaultValue: newDef
+  };
+}
+
 export const REFORMS_200 = UNIQUE_REFORMS_RAW.map((r, idx) => ({
-id: 'REF-' + String(idx + 1).padStart(3, '0'),
-category: r[0],
-category_fr: r[0],
-category_en: r[1],
-title: r[2],
-title_fr: r[2],
-title_en: r[3],
-unit: r[4],
-unit_fr: r[4],
-unit_en: r[5],
-min: r[6],
-max: r[7],
-step: r[8],
-defaultValue: r[9],
-revPerUnit: r[10],
-spendPerUnit: r[11],
+  id: 'REF-' + String(idx + 1).padStart(3, '0'),
+  category: r[0],
+  category_fr: r[0],
+  category_en: r[1],
+  title: r[2],
+  title_fr: r[2],
+  title_en: r[3],
+  unit: r[4],
+  unit_fr: r[4],
+  unit_en: r[5],
+  min: r[6],
+  max: r[7],
+  step: r[8],
+  defaultValue: r[9],
+  revPerUnit: r[10],
+  spendPerUnit: r[11],
 }));
 export const CRISIS_REFORMS = [
   {
