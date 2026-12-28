@@ -166,7 +166,7 @@ const UNIQUE_REFORMS_RAW = [
 ['Défense & Espace', 'Defense & Space', 'Flotte de drones autonomes et essaims robotisés', 'Autonomous drone & robot swarm fleet', 'Mds $', 'B $', 0, 35, 3, 4, 0.1, 1.0],
 ['Défense & Espace', 'Defense & Space', 'Commandement cyberdéfense et guerre électronique', 'Cyberdefense & electronic warfare command', 'Mds $', 'B $', 0, 30, 2, 4, 0, 1.0],
 ['Défense & Espace', 'Defense & Space', 'Services de renseignement extérieur et contre-espionnage', 'Foreign intelligence & counter-espionage', 'Mds $', 'B $', 1, 25, 2, 4, 0, 1.0],
-['Défense & Espace', 'Defense & Space', 'Agence spatiale nationale et lanceurs orbitaux', 'National space agency & orbital launchers', 'Mds $', 'B $', 0, 45, 3, 5, 0.25, 1.0],
+['Défense & Espace', 'Defense & Space', 'Agence Spatiale Nationale', 'National Space Agency', 'Mds $', 'B $', 0, 60, 3, 5, 0.25, 1.0],
 ['Défense & Espace', 'Defense & Space', 'Constellation souveraine de satellites militaires et GPS', 'Sovereign military satellite & GPS constellation', 'satellites', 'satellites', 0, 120, 10, 20, 0.1, 0.25],
 ['Défense & Espace', 'Defense & Space', 'Programme d’exploration lunaire et base orbitale', 'Lunar exploration & orbital station program', 'Mds $', 'B $', 0, 40, 4, 2, 0.15, 1.0],
 ['Défense & Espace', 'Defense & Space', 'Service militaire ou civique obligatoire', 'Mandatory military or civic service', 'mois', 'mos', 0, 18, 2, 0, 0, 1.8],
