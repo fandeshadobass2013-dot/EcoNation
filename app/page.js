@@ -1459,27 +1459,6 @@ h('button', { type: 'submit', style: btn('#38bdf8') }, isEn ? 'Send Request to A
 ),
       tab === 'carte' && h(WorldMap, { allProvinces, countries, ownedProvMap, countryCapitals, selectedProvs, toggleProvince, setTab, isEn, box, inp, btn }),
  tab === 'pays' && current && (!current.owner_id || current.owner_id === playerId) && h('div', null,
-  ? h('div', { style: { ...box, borderColor: '#f59e0b', background: '#1e1b18' } },
-      h('h2', { style: { marginTop: 0, color: '#fbbf24' } }, '🔒 ' + current.name + (isEn ? ' — Foreign Country (Protected)' : ' — Pays Étranger (Protégé)')),
-      h('p', { style: { fontSize: '13px', color: '#e2e8f0' } },
-        isEn
-          ? ('Capital: ' + (current.capital || '-') + ' | Regime: ' + current.regime + ' | GDP: ' + current.gdp_billions + ' B $ | Military: ' + (current.military_power || 50) + '/100 | Provinces: ' + (current.provinces?.length || 0))
-          : ('Capitale : ' + (current.capital || '-') + ' | Régime : ' + current.regime + ' | PIB : ' + current.gdp_billions + ' Mds $ | Militaire : ' + (current.military_power || 50) + '/100 | Provinces : ' + (current.provinces?.length || 0))
-      ),
-      h('button', {
-        onClick: () => {
-          const pin = prompt(isEn ? 'Enter the secret PIN of this country:' : 'Entrez le Code PIN secret de ce pays :');
-          if (pin && pin.trim() === String(current.secret_pin || '').trim()) {
-            setCountries(countries.map((c, idx) => idx === activeIdx ? { ...c, owner_id: playerId } : c));
-            alert(isEn ? 'Country unlocked on this device!' : 'Pays déverrouillé sur cet appareil !');
-          } else if (pin !== null) {
-            alert(isEn ? 'Wrong PIN code!' : 'Code PIN incorrect !');
-          }
-        },
-        style: btn('#2563eb')
-      }, isEn ? '🔑 Unlock my country with PIN' : '🔑 Déverrouiller mon pays avec le Code PIN')
-    )
-  : h('div', null,
 h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' } },
 h('h2', { style: { margin: 0, display: 'flex', alignItems: 'center', gap: '8px' } },
 h('span', { style: { width: '14px', height: '14px', borderRadius: '4px', background: current.color || COUNTRY_COLORS[activeIdx % COUNTRY_COLORS.length], display: 'inline-block' } }),
