@@ -1749,7 +1749,7 @@ subTab === 'guerre' && h(WarHQ, { current, countries, activeIdx, setCountries, s
 tab === 'bourse' && current && h('div', null,
 h('h2', { style: { color: '#fbbf24', marginTop: 0 } },
 (isEn ? '🏛️ ' + (current.capital || current.name) + ' Stock Exchange (' + current.name + ')' : '🏛️ Bourse de ' + (current.capital || current.name) + ' (' + current.name + ')')
-)),
+),
 h('div', { style: { ...box, borderColor: '#d97706' } },
 h('div', { style: { fontSize: '18px', marginBottom: '6px' } },
 (isEn ? 'Index Value: ' : 'Indice Boursier : '),
