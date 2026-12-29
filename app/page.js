@@ -269,15 +269,6 @@ useEffect(() => {
   }
   setPlayerId(pid);
 }, []);
-const [playerId, setPlayerId] = useState('');
-  useEffect(() => {
-    let pid = localStorage.getItem('econation_player_id');
-    if (!pid) {
-      pid = 'PLAYER_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-      localStorage.setItem('econation_player_id', pid);
-    }
-    setPlayerId(pid);
-  }, []);
 
   const [cloudReady, setCloudReady] = useState(false);
   const applySharedState = (p) => {
