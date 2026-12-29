@@ -255,6 +255,7 @@ regime: '',
 requested_gdp: '',
 official_language: '',
 economy_text: '',
+  main_sector: 'Tourisme & Hôtellerie',
 people_and_neighbors_lore: '',
 history_text: ''
 });
@@ -394,8 +395,8 @@ const debtCostFactor = c.debt_cost_multiplier || 1.0;
 const dailyInterestCost = Number(((debt / 100) * gdp * (newRate / 100) * debtCostFactor * (0.0056 * daysPassed)).toFixed(2));
 
 const growthDiff = Number((newGrowth - c.gdp_growth).toFixed(2));
-const growthRevDelta = Number((growthDiff * 4).toFixed(2));
-const newRev = Math.max(10, Number((rev + growthRevDelta).toFixed(1)));
+const newRev = Math.max(1, Number((rev * (1 + growthDiff / 100)).toFixed(2)));
+
 
 const nowMs = Date.now();
 const expiredTempCosts = (c.temp_costs || []).filter((tc) => tc.expiresAt <= nowMs);
@@ -473,6 +474,10 @@ const newGdp = Math.max(10, Number((gdp * (1 + (newGrowth / 100) * (daysPassed /
         debt_gdp: newDebt
       };
       const newStockPoint = { label: ptLabel, stock: newStock };
+   const oneMonthMs = 30 * 24 * 60 * 60 * 1000;
+      const shouldRefreshReformScale = !c.last_gdp_scale_ms || (nowMs - c.last_gdp_scale_ms >= oneMonthMs);
+      const nextReformGdpBase = shouldRefreshReformScale ? newGdp : (c.reform_gdp_base || newGdp);
+      const nextGdpScaleMs = shouldRefreshReformScale ? nowMs : c.last_gdp_scale_ms;
 
       return {
         ...c,
@@ -485,6 +490,8 @@ const newGdp = Math.max(10, Number((gdp * (1 + (newGrowth / 100) * (daysPassed /
         active_war: updatedWar,
         stability: warRevoltTriggered ? Math.max(10, (c.stability ?? 60) - 15) : (c.stability ?? 60),
         gdp_billions: newGdp,
+         reform_gdp_base: nextReformGdpBase,
+        last_gdp_scale_ms: nextGdpScaleMs,
         gdp_growth: finalGrowthAfterWar,
         inflation: finalInfAfterWar,
         unemployment: newUnemp,
@@ -594,11 +601,19 @@ return [{ key: 'ALL', label: (isEn ? 'All (' : 'Toutes (') + REFORMS_200.length 
 const calcBudgetImpact = (ref, val) => {
   const prevVal = current?.reform_levels?.[ref.id] ?? ref.defaultValue;
   const diff = val - prevVal;
-  const gdpScale = Math.max(0.05, (current?.gdp_billions || 450) / 450);
-  const revDelta = Number((diff * ref.revPerUnit * gdpScale).toFixed(2));
-  const spendDelta = Number((diff * ref.spendPerUnit * gdpScale).toFixed(2));
-  const netDelta = Number((revDelta - spendDelta).toFixed(2));
-  return { revDelta, spendDelta, netDelta, diff, prevVal };
+  const mainSec = (current?.main_sector || '').toLowerCase();
+  const catLow = (ref.category_fr || '').toLowerCase();
+  const titleLow = (ref.title_fr || '').toLowerCase();
+  const isMainSector = mainSec && (
+    catLow.includes(mainSec.split(' ')[0]) ||
+    titleLow.includes(mainSec.split(' ')[0])
+  );
+  const revMult = isMainSector ? 1.8 : 1.0;
+  const spendMult = isMainSector ? 1.2 : 1.0;
+  const revDelta = Number((diff * ref.revPerUnit * revMult).toFixed(1));
+  const spendDelta = Number((diff * ref.spendPerUnit * spendMult).toFixed(1));
+  const netDelta = Number((revDelta - spendDelta).toFixed(1));
+  return { revDelta, spendDelta, netDelta, diff, prevVal, isMainSector };
 };
 const calcStockImpactFromReform = (ref, diff, netBudgetDelta) => {
 const titleLow = (ref.title_fr || '').toLowerCase();
@@ -788,6 +803,9 @@ regime: item.regime,
 provinces: freeProvs,
 language: item.official_language,
 color: countryColor,
+  reform_gdp_base: Number(gdp) || 450,
+last_gdp_scale_ms: Date.now(),
+main_sector: item.main_sector || 'Tourisme & Hôtellerie',
 ...data,
 bond_rate: realisticRate,
 stock_index: 1000,
@@ -887,7 +905,7 @@ const isAuth = (c.authoritarian_level || 0) > 0;
 const mult = isAuth ? 2 : 1;
 const growthChange = Number(((imp.gdp_delta || 0) - (revoltJustStarted ? 1.0 * mult : 0)).toFixed(2));
 const newGrowth = Number((c.gdp_growth + growthChange).toFixed(2));
-const finalRevWithGrowth = Math.max(10, Number((newRev + growthChange * 4).toFixed(1)));
+const finalRevWithGrowth = Math.max(1, Number((newRev * (1 + growthChange / 100)).toFixed(2)));
 const newInf = Math.max(-4, Number((c.inflation + (imp.inflation_delta || 0) + (revoltJustStarted && isAuth ? 1.5 : 0)).toFixed(2)));
 const newUnemp = Math.max(0.5, Number((c.unemployment + (imp.unemployment_delta || 0) + (revoltJustStarted && isAuth ? 1.5 : 0)).toFixed(2)));
 const finalSpend = revoltJustStarted && isAuth ? Number((newSpend + 12).toFixed(1)) : newSpend;
@@ -1243,7 +1261,7 @@ world
     }
     return res;
   }, [countries, current]);
- const scaledActiveReform = scaleReformForCountry(activeReformObj, current?.gdp_billions);
+const scaledActiveReform = scaleReformForCountry(activeReformObj, current?.reform_gdp_base || current?.gdp_billions);
   const previewBudget = calcBudgetImpact(scaledActiveReform, sliderVal);
   const previewStockPct = calcStockImpactFromReform(scaledActiveReform, previewBudget.diff, previewBudget.netDelta);
   const minsLeft = Math.floor(dilemmaTimer / 60);
@@ -1385,6 +1403,14 @@ h('input', { placeholder: isEn ? '3. Political regime' : '3. Régime politique',
 h('input', { placeholder: isEn ? '4. Desired GDP (e.g. 450 billion $)' : '4. PIB souhaité (ex: 450 milliards $)', value: form.requested_gdp, onChange: (e) => setForm({ ...form, requested_gdp: e.target.value }), style: inp, required: true }),
 h('input', { placeholder: isEn ? '5. Official language' : '5. Langue officielle', value: form.official_language, onChange: (e) => setForm({ ...form, official_language: e.target.value }), style: inp, required: true }),
 h('textarea', { placeholder: isEn ? '6. Economy description' : "6. Description de l'économie", value: form.economy_text, onChange: (e) => setForm({ ...form, economy_text: e.target.value }), style: inp, rows: 2, required: true }),
+                             h('label', { style: { display: 'block', fontSize: '12px', color: '#38bdf8', marginBottom: '4px' } },
+  isEn ? 'Main Economic Sector (+80% revenue, +20% cost on matching reforms):' : 'Secteur économique principal (+80% recettes, +20% coûts sur les réformes de ce secteur) :'
+),
+h('select', { value: form.main_sector, onChange: (e) => setForm({ ...form, main_sector: e.target.value }), style: inp },
+  ['Tourisme & Hôtellerie', 'Industrie & Manufacture', 'Énergie & Nucléaire', 'Tech, IA & Recherche', 'Finance & Banques', 'Agriculture & Culture', 'Luxe & Gastronomie', 'Défense & Espace', 'Transports & Infrastructures', 'Logistique & Ports'].map((sec) =>
+    h('option', { key: sec, value: sec }, sec)
+  )
+),
 h('textarea', { placeholder: isEn ? '7. Description of people, army, country and traditions' : "7. Description du peuple, de l'armée, du pays et des traditions", value: form.people_and_neighbors_lore, onChange: (e) => setForm({ ...form, people_and_neighbors_lore: e.target.value }), style: inp, rows: 3, required: true }),
 h('textarea', { placeholder: isEn ? '8. Short 5-line summary of the country history' : "8. Petit résumé de 5 lignes sur l'histoire du pays", value: form.history_text, onChange: (e) => setForm({ ...form, history_text: e.target.value }), style: inp, rows: 4, required: true }),
 h('button', { type: 'submit', style: btn('#38bdf8') }, isEn ? 'Send Request to Admins' : 'Envoyer la demande aux Admins')
@@ -1677,7 +1703,7 @@ h('p', { style: { margin: '6px 0 0' } }, m.text)
 ),
 subTab === 'guerre' && h(WarHQ, { current, countries, activeIdx, setCountries, setSubTab, triggerElections, isEn, loading, setLoading, box, inp, btn }),
       subTab === 'spatial' && h(SpaceAgency, { current, countries, activeIdx, setCountries, isEn, loading, setLoading, box, inp, btn }),
-      subTab === 'innovations' && h(Innovation1, { current, countries, activeIdx, setCountries, isEn, box, inp, btn }),
+    subTab === 'innovations' && h(Innovation1, { current, countries, activeIdx, setCountries, allProvinces, ownedProvMap, isAdmin, isEn, box, inp, btn }),
 tab === 'bourse' && current && h('div', null,
 h('h2', { style: { color: '#fbbf24', marginTop: 0 } },
 (isEn ? '🏛️ ' + (current.capital || current.name) + ' Stock Exchange (' + current.name + ')' : '🏛️ Bourse de ' + (current.capital || current.name) + ' (' + current.name + ')')
