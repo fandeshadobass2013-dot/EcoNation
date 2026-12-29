@@ -256,11 +256,30 @@ requested_gdp: '',
 official_language: '',
 economy_text: '',
   main_sector: 'Tourisme & Hôtellerie',
+  secret_pin: '',
 people_and_neighbors_lore: '',
 history_text: ''
 });
- const [cloudReady, setCloudReady] = useState(false);
+  const [playerId, setPlayerId] = useState('');
+useEffect(() => {
+  let pid = localStorage.getItem('econation_player_id');
+  if (!pid) {
+    pid = 'PLAYER_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    localStorage.setItem('econation_player_id', pid);
+  }
+  setPlayerId(pid);
+}, []);
+const [playerId, setPlayerId] = useState('');
+  useEffect(() => {
+    let pid = localStorage.getItem('econation_player_id');
+    if (!pid) {
+      pid = 'PLAYER_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem('econation_player_id', pid);
+    }
+    setPlayerId(pid);
+  }, []);
 
+  const [cloudReady, setCloudReady] = useState(false);
   const applySharedState = (p) => {
     if (!p) return;
     if (p.gameStartMs) setGameStartMs(p.gameStartMs);
@@ -316,7 +335,17 @@ history_text: ''
     }).catch(() => {});
   }, [cloudReady, gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions]);
 const current = countries[activeIdx] || countries[0];
-const ownedProvMap = useMemo(() => {
+useEffect(() => {
+    if (!playerId || countries.length === 0) return;
+    const cur = countries[activeIdx];
+    if (cur && cur.owner_id && cur.owner_id !== playerId) {
+      const myFirstIdx = countries.findIndex((c) => !c.owner_id || c.owner_id === playerId);
+      if (myFirstIdx !== -1) setActiveIdx(myFirstIdx);
+      else if (tab === 'pays') setTab('accueil');
+    }
+  }, [playerId, countries, activeIdx, tab]);
+
+  const ownedProvMap = useMemo(() => {
 const map = {};
 countries.forEach((c, idx) => {
 const col = c.color || COUNTRY_COLORS[idx % COUNTRY_COLORS.length];
@@ -770,7 +799,7 @@ if (validProvs.length === 0) {
 alert(isEn ? 'Click on at least one free province on the World Map before submitting your request!' : 'Cliquez sur au moins une province libre sur la carte du monde avant d’envoyer votre demande !');
 return;
 }
-const item = { id: Date.now(), ...form, requested_provinces: validProvs };
+const item = { id: Date.now(), ...form, owner_id: playerId, requested_provinces: validProvs };
 setPending([...pending, item]);
 setForm({ country_name: '', capital: '', regime: '', requested_gdp: '', official_language: '', economy_text: '', people_and_neighbors_lore: '', history_text: '' });
 setSelectedProvs([]);
@@ -806,6 +835,9 @@ color: countryColor,
   reform_gdp_base: Number(gdp) || 450,
 last_gdp_scale_ms: Date.now(),
 main_sector: item.main_sector || 'Tourisme & Hôtellerie',
+  owner_id: item.owner_id || '',
+secret_pin: item.secret_pin || '0000',
+owner_id: item.owner_id || '',
 ...data,
 bond_rate: realisticRate,
 stock_index: 1000,
@@ -1359,13 +1391,14 @@ const scaledActiveReform = scaleReformForCountry(activeReformObj, current?.refor
     h('div', { style: { marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '4px' } },
       h('button', { onClick: () => setTab('accueil'), style: btn(tab === 'accueil' ? '#2563eb' : '#334155') }, (isEn ? 'Country Request (' : 'Demande de Pays (') + selectedProvs.length + ')'),
       h('button', { onClick: () => setTab('carte'), style: btn(tab === 'carte' ? '#0d9488' : '#334155') }, (isEn ? 'World Map (' : 'Carte du Monde (') + allProvinces.length + ')'),
-      countries.map((c, idx) =>
-        h('button', {
+countries.map((c, idx) => {
+        if (c.owner_id && c.owner_id !== playerId) return null;
+        return h('button', {
           key: c.name + '_' + idx,
           onClick: () => { setActiveIdx(idx); setTab('pays'); setConfirmDelete(false); },
           style: btn(tab === 'pays' && activeIdx === idx ? '#16a34a' : '#15803d')
-        }, '★ ' + c.name)
-      ),
+        }, '★ ' + c.name);
+      }),
       countries.length > 0 && h('button', { onClick: () => setTab('bourse'), style: btn(tab === 'bourse' ? '#d97706' : '#334155') }, isEn ? '🏛️ Stock Exchange' : '🏛️ Bourse'),
       countries.length > 0 && h('button', { onClick: () => setTab('classement'), style: btn(tab === 'classement' ? '#eab308' : '#334155') }, isEn ? '🏆 Leaderboard' : '🏆 Classement'),
       countries.length > 0 && h('button', { onClick: () => setTab('graphiques'), style: btn(tab === 'graphiques' ? '#0284c7' : '#334155') }, isEn ? '📈 Charts' : '📈 Graphiques'),
@@ -1411,12 +1444,42 @@ h('select', { value: form.main_sector, onChange: (e) => setForm({ ...form, main_
     h('option', { key: sec, value: sec }, sec)
   )
 ),
+                             h('input', {
+  type: 'text',
+  maxLength: 8,
+  placeholder: isEn ? 'Secret PIN code (e.g. 1234) to protect your country' : 'Code PIN secret (ex: 1234) pour verrouiller votre pays',
+  value: form.secret_pin,
+  onChange: (e) => setForm({ ...form, secret_pin: e.target.value }),
+  style: inp,
+  required: true
+}),
 h('textarea', { placeholder: isEn ? '7. Description of people, army, country and traditions' : "7. Description du peuple, de l'armée, du pays et des traditions", value: form.people_and_neighbors_lore, onChange: (e) => setForm({ ...form, people_and_neighbors_lore: e.target.value }), style: inp, rows: 3, required: true }),
 h('textarea', { placeholder: isEn ? '8. Short 5-line summary of the country history' : "8. Petit résumé de 5 lignes sur l'histoire du pays", value: form.history_text, onChange: (e) => setForm({ ...form, history_text: e.target.value }), style: inp, rows: 4, required: true }),
 h('button', { type: 'submit', style: btn('#38bdf8') }, isEn ? 'Send Request to Admins' : 'Envoyer la demande aux Admins')
 ),
       tab === 'carte' && h(WorldMap, { allProvinces, countries, ownedProvMap, countryCapitals, selectedProvs, toggleProvince, setTab, isEn, box, inp, btn }),
-tab === 'pays' && current && h('div', null,
+ tab === 'pays' && current && (!current.owner_id || current.owner_id === playerId) && h('div', null,
+  ? h('div', { style: { ...box, borderColor: '#f59e0b', background: '#1e1b18' } },
+      h('h2', { style: { marginTop: 0, color: '#fbbf24' } }, '🔒 ' + current.name + (isEn ? ' — Foreign Country (Protected)' : ' — Pays Étranger (Protégé)')),
+      h('p', { style: { fontSize: '13px', color: '#e2e8f0' } },
+        isEn
+          ? ('Capital: ' + (current.capital || '-') + ' | Regime: ' + current.regime + ' | GDP: ' + current.gdp_billions + ' B $ | Military: ' + (current.military_power || 50) + '/100 | Provinces: ' + (current.provinces?.length || 0))
+          : ('Capitale : ' + (current.capital || '-') + ' | Régime : ' + current.regime + ' | PIB : ' + current.gdp_billions + ' Mds $ | Militaire : ' + (current.military_power || 50) + '/100 | Provinces : ' + (current.provinces?.length || 0))
+      ),
+      h('button', {
+        onClick: () => {
+          const pin = prompt(isEn ? 'Enter the secret PIN of this country:' : 'Entrez le Code PIN secret de ce pays :');
+          if (pin && pin.trim() === String(current.secret_pin || '').trim()) {
+            setCountries(countries.map((c, idx) => idx === activeIdx ? { ...c, owner_id: playerId } : c));
+            alert(isEn ? 'Country unlocked on this device!' : 'Pays déverrouillé sur cet appareil !');
+          } else if (pin !== null) {
+            alert(isEn ? 'Wrong PIN code!' : 'Code PIN incorrect !');
+          }
+        },
+        style: btn('#2563eb')
+      }, isEn ? '🔑 Unlock my country with PIN' : '🔑 Déverrouiller mon pays avec le Code PIN')
+    )
+  : h('div', null,
 h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' } },
 h('h2', { style: { margin: 0, display: 'flex', alignItems: 'center', gap: '8px' } },
 h('span', { style: { width: '14px', height: '14px', borderRadius: '4px', background: current.color || COUNTRY_COLORS[activeIdx % COUNTRY_COLORS.length], display: 'inline-block' } }),
@@ -1707,7 +1770,7 @@ subTab === 'guerre' && h(WarHQ, { current, countries, activeIdx, setCountries, s
 tab === 'bourse' && current && h('div', null,
 h('h2', { style: { color: '#fbbf24', marginTop: 0 } },
 (isEn ? '🏛️ ' + (current.capital || current.name) + ' Stock Exchange (' + current.name + ')' : '🏛️ Bourse de ' + (current.capital || current.name) + ' (' + current.name + ')')
-),
+)),
 h('div', { style: { ...box, borderColor: '#d97706' } },
 h('div', { style: { fontSize: '18px', marginBottom: '6px' } },
 (isEn ? 'Index Value: ' : 'Indice Boursier : '),
