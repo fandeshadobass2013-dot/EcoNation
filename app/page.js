@@ -325,17 +325,27 @@ useEffect(() => {
       body: JSON.stringify({ state: payload })
     }).catch(() => {});
   }, [cloudReady, gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions]);
-const current = countries[activeIdx] || countries[0];
-useEffect(() => {
-    if (!playerId || countries.length === 0) return;
-    const cur = countries[activeIdx];
-    if (cur && cur.owner_id && cur.owner_id !== playerId) {
-      const myFirstIdx = countries.findIndex((c) => !c.owner_id || c.owner_id === playerId);
-      if (myFirstIdx !== -1) setActiveIdx(myFirstIdx);
-      else if (tab === 'pays') setTab('accueil');
-    }
-  }, [playerId, countries, activeIdx, tab]);
+const myCountries = useMemo(() => {
+  if (!playerId) return [];
+  return countries.filter((c) => !c.owner_id || c.owner_id === playerId);
+}, [countries, playerId]);
 
+const current = useMemo(() => {
+  if (myCountries.length === 0) return null;
+  const candidate = countries[activeIdx];
+  if (candidate && (!candidate.owner_id || candidate.owner_id === playerId)) return candidate;
+  return myCountries[0];
+}, [countries, activeIdx, myCountries, playerId]);
+
+useEffect(() => {
+  if (!playerId || countries.length === 0) return;
+  const cur = countries[activeIdx];
+  if (cur && cur.owner_id && cur.owner_id !== playerId) {
+    const myFirstIdx = countries.findIndex((c) => !c.owner_id || c.owner_id === playerId);
+    if (myFirstIdx !== -1) setActiveIdx(myFirstIdx);
+    else if (['pays', 'graphiques', 'bourse'].includes(tab)) setTab('accueil');
+  }
+}, [playerId, countries, activeIdx, tab]);
   const ownedProvMap = useMemo(() => {
 const map = {};
 countries.forEach((c, idx) => {
@@ -1736,7 +1746,7 @@ h('p', { style: { margin: '6px 0 0' } }, m.text)
 ),
 subTab === 'guerre' && h(WarHQ, { current, countries, activeIdx, setCountries, setSubTab, triggerElections, isEn, loading, setLoading, box, inp, btn }),
       subTab === 'spatial' && h(SpaceAgency, { current, countries, activeIdx, setCountries, isEn, loading, setLoading, box, inp, btn }),
-    subTab === 'innovations' && h(Innovation1, { current, countries, activeIdx, setCountries, allProvinces, ownedProvMap, isAdmin, isEn, box, inp, btn }),
+    subTab === 'innovations' && h(Innovation1, { current, countries, activeIdx, setCountries, allProvinces, ownedProvMap, isAdmin, isEn, box, inp, btn, messages, setMessages, gameCal }),
 tab === 'bourse' && current && h('div', null,
 h('h2', { style: { color: '#fbbf24', marginTop: 0 } },
 (isEn ? '🏛️ ' + (current.capital || current.name) + ' Stock Exchange (' + current.name + ')' : '🏛️ Bourse de ' + (current.capital || current.name) + ' (' + current.name + ')')
