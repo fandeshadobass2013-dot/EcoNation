@@ -149,6 +149,20 @@ const UNIQUE_REFORMS_RAW = [
 ['Commerce & Monnaie', 'Trade & Currency', 'Contrôle des capitaux et transferts financiers sortants', 'Capital outflow controls level', 'niveau', 'level', 0, 10, 1, 1, 0.2, 0.1],
 ['Commerce & Monnaie', 'Trade & Currency', 'Lancement d’une monnaie numérique de banque centrale (MNBC)', 'Central Bank Digital Currency (CBDC) adoption', '%', '%', 0, 100, 10, 0, 0.15, 0.2],
 ['Commerce & Monnaie', 'Trade & Currency', 'Régulation stricte des cryptomonnaies et stablecoins', 'Cryptocurrency and stablecoin regulation', 'niveau', 'level', 1, 10, 1, 4, 0.3, 0],
+  UNIQUE_REFORMS_RAW.push(
+  ['Défense & Espace', 'Defense & Space', 'Budget des services secrets intérieurs (contre-espionnage)', 'Domestic intelligence & counter-espionage budget', 'Mds $', 'B $', 0, 40, 2, 4, 0, 1.0],
+  ['Défense & Espace', 'Defense & Space', 'Budget des services secrets extérieurs (espionnage)', 'Foreign intelligence & covert operations budget', 'Mds $', 'B $', 0, 40, 2, 4, 0, 1.0]
+);
+
+const seenReformTitles = new Set();
+for (let i = UNIQUE_REFORMS_RAW.length - 1; i >= 0; i--) {
+  const key = UNIQUE_REFORMS_RAW[i][2];
+  if (seenReformTitles.has(key)) {
+    UNIQUE_REFORMS_RAW.splice(i, 1);
+  } else {
+    seenReformTitles.add(key);
+  }
+}
 ['Commerce & Monnaie', 'Trade & Currency', 'Budget de la diplomatie économique et ambassades', 'Economic diplomacy & embassies budget', 'Mds $', 'B $', 1, 15, 1, 3, 0.2, 1.0],
 ['Commerce & Monnaie', 'Trade & Currency', 'Aide publique au développement international', 'International development aid budget', 'Mds $', 'B $', 0, 25, 2, 4, 0.05, 1.0],
 ['Commerce & Monnaie', 'Trade & Currency', 'Quota d’achats publics réservés aux entreprises locales ("Buy Local")', 'Public procurement "Buy Local" quota', '%', '%', 0, 100, 10, 30, 0.1, 0.3],
