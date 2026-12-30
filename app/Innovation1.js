@@ -104,8 +104,8 @@ const TECH_TREE = [
   { id: 'TECH-1', title_fr: 'Intelligence Artificielle Souveraine', title_en: 'Sovereign Artificial Intelligence', cost: 12, growth: 0.35, inf: -0.15, stock: 5 },
   { id: 'TECH-2', title_fr: 'Informatique Quantique & Cryptographie', title_en: 'Quantum Computing & Cryptography', cost: 18, growth: 0.45, inf: -0.20, stock: 7 },
   { id: 'TECH-3', title_fr: 'Biotechnologies & Médecine Génique', title_en: 'Biotech & Gene Medicine', cost: 15, growth: 0.30, stab: 5, stock: 4 },
-  { id: 'TECH-4', title_fr: 'Réseaux Électriques Intelligents & Hydrogène', title_en: 'Smart Grids & Green Hydrogen', cost: 16, growth: 0.30, inf: -0.35, stock: 5 }
-{ id: 'TECH-5', title_fr: 'Semi-conducteurs Gravure 1nm & Photonique', title_en: '1nm Semiconductors & Photonics', cost: 22, growth: 0.50, inf: -0.25, stock: 8 },
+  { id: 'TECH-4', title_fr: 'Réseaux Électriques Intelligents & Hydrogène', title_en: 'Smart Grids & Green Hydrogen', cost: 16, growth: 0.30, inf: -0.35, stock: 5 },
+  { id: 'TECH-5', title_fr: 'Semi-conducteurs Gravure 1nm & Photonique', title_en: '1nm Semiconductors & Photonics', cost: 22, growth: 0.50, inf: -0.25, stock: 8 },
   { id: 'TECH-6', title_fr: 'Robotique Humanoïde & Usines Autonomes', title_en: 'Humanoid Robotics & Autonomous Factories', cost: 20, growth: 0.45, inf: -0.20, stock: 6 },
   { id: 'TECH-7', title_fr: 'Dessalement Solaire & Agriculture Verticale', title_en: 'Solar Desalination & Vertical Farming', cost: 14, growth: 0.25, inf: -0.45, stab: 4, stock: 4 },
   { id: 'TECH-8', title_fr: 'Propulsion Spatiale Nucléaire & Boucliers', title_en: 'Nuclear Space Propulsion & Shields', cost: 28, growth: 0.55, stab: 5, stock: 9 }
