@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import { REFORMS_200 } from './worldData';
 
 const h = React.createElement;
 const CONTINENT_DATA = {
@@ -104,6 +105,10 @@ const TECH_TREE = [
   { id: 'TECH-2', title_fr: 'Informatique Quantique & Cryptographie', title_en: 'Quantum Computing & Cryptography', cost: 18, growth: 0.45, inf: -0.20, stock: 7 },
   { id: 'TECH-3', title_fr: 'Biotechnologies & Médecine Génique', title_en: 'Biotech & Gene Medicine', cost: 15, growth: 0.30, stab: 5, stock: 4 },
   { id: 'TECH-4', title_fr: 'Réseaux Électriques Intelligents & Hydrogène', title_en: 'Smart Grids & Green Hydrogen', cost: 16, growth: 0.30, inf: -0.35, stock: 5 }
+{ id: 'TECH-5', title_fr: 'Semi-conducteurs Gravure 1nm & Photonique', title_en: '1nm Semiconductors & Photonics', cost: 22, growth: 0.50, inf: -0.25, stock: 8 },
+  { id: 'TECH-6', title_fr: 'Robotique Humanoïde & Usines Autonomes', title_en: 'Humanoid Robotics & Autonomous Factories', cost: 20, growth: 0.45, inf: -0.20, stock: 6 },
+  { id: 'TECH-7', title_fr: 'Dessalement Solaire & Agriculture Verticale', title_en: 'Solar Desalination & Vertical Farming', cost: 14, growth: 0.25, inf: -0.45, stab: 4, stock: 4 },
+  { id: 'TECH-8', title_fr: 'Propulsion Spatiale Nucléaire & Boucliers', title_en: 'Nuclear Space Propulsion & Shields', cost: 28, growth: 0.55, stab: 5, stock: 9 }
 ];
 
 function getCreditRating(deficitPct, debtGdp, growth) {
@@ -127,7 +132,10 @@ export default function Innovation1({
   isEn,
   box,
   inp,
-  btn
+ btn,
+  messages,
+  setMessages,
+  gameCal
 }) {
   const [spyTarget, setSpyTarget] = useState('');
   const [spyMission, setSpyMission] = useState('tech');
@@ -380,74 +388,156 @@ stock_index: Number(((c.stock_index || 1000) * (1 + (tech.stock || 0) / 100)).to
 };
 // 5. Traités Commerciaux & Embargos
 const signTradeAction = () => {
-const targetName = tradePartner || countries.find((c) => c.name !== current.name)?.name;
-if (!targetName) return;
-setCountries(countries.map((c) => {
-if (c.name === current.name) {
-return {
-...c,
-gdp_growth: Number((c.gdp_growth + (tradeType === 'fta' ? 0.25 : -0.10)).toFixed(2)),
-budget_revenue: Number(((c.budget_revenue || 160) + (tradeType === 'fta' ? 2.5 : -1.5)).toFixed(1))
+  const targetName = tradePartner || countries.find((c) => c.name !== current.name)?.name;
+  if (!targetName) return;
+  const currentStatus = current.trade_agreements?.[targetName] || 'none';
+  if (currentStatus === tradeType) {
+    alert(tradeType === 'fta'
+      ? (isEn ? 'A Free Trade Agreement is already active with this country!' : 'Un accord de libre-échange est déjà actif avec ce pays !')
+      : (isEn ? 'A trade embargo is already active on this country!' : 'Un embargo commercial est déjà actif sur ce pays !'));
+    return;
+  }
+  const hadFta = currentStatus === 'fta';
+  const growthDeltaMe = tradeType === 'fta' ? 0.25 : (hadFta ? -0.35 : -0.10);
+  const revDeltaMe = tradeType === 'fta' ? 2.5 : (hadFta ? -4.0 : -1.5);
+  const growthDeltaTarget = tradeType === 'fta' ? 0.25 : (hadFta ? -0.60 : -0.35);
+  const revDeltaTarget = tradeType === 'fta' ? 2.5 : (hadFta ? -5.5 : -3.0);
+
+  setCountries(countries.map((c) => {
+    if (c.name === current.name) {
+      return {
+        ...c,
+        trade_agreements: { ...(c.trade_agreements || {}), [targetName]: tradeType },
+        gdp_growth: Number((c.gdp_growth + growthDeltaMe).toFixed(2)),
+        budget_revenue: Math.max(10, Number(((c.budget_revenue || 160) + revDeltaMe).toFixed(1)))
+      };
+    }
+    if (c.name === targetName) {
+      return {
+        ...c,
+        trade_agreements: { ...(c.trade_agreements || {}), [current.name]: tradeType },
+        gdp_growth: Number((c.gdp_growth + growthDeltaTarget).toFixed(2)),
+        budget_revenue: Math.max(10, Number(((c.budget_revenue || 160) + revDeltaTarget).toFixed(1)))
+      };
+    }
+    return c;
+  }));
+  alert(tradeType === 'fta'
+    ? (isEn ? ('🤝 Free Trade Agreement signed with ' + targetName + '! (+0.25% Growth)') : ('🤝 Accord de Libre-Échange signé avec ' + targetName + ' ! (+0,25% Croissance)'))
+    : (isEn ? ('🚫 Trade Embargo imposed on ' + targetName + '! Previous FTA bonuses cancelled.') : ('🚫 Embargo imposé à ' + targetName + ' ! Les bonus de libre-échange sont annulés.')));
 };
-}
-if (c.name === targetName) {
-return {
-...c,
-gdp_growth: Number((c.gdp_growth + (tradeType === 'fta' ? 0.25 : -0.35)).toFixed(2)),
-budget_revenue: Number(((c.budget_revenue || 160) + (tradeType === 'fta' ? 2.5 : -3.0)).toFixed(1))
-};
-}
-return c;
-}));
-alert(tradeType === 'fta'
-? (isEn ? ('🤝 Free Trade Agreement signed with ' + targetName + '! (+0.25% Growth for both)') : ('🤝 Accord de Libre-Échange signé avec ' + targetName + ' ! (+0,25% Croissance pour les deux pays)'))
-: (isEn ? ('🚫 Total Trade Embargo imposed on ' + targetName + '!') : ('🚫 Embargo commercial total imposé à ' + targetName + ' !')));
-};
-// 6. Opération Secrète d'Espionnage
+
+// 6. Opération Secrète d'Espionnage (Budgets Intérieur/Extérieur + Alerte au pays visé)
 const runSpyOperation = () => {
-const targetName = spyTarget || countries.find((c) => c.name !== current.name)?.name;
-if (!targetName) return;
-const success = Math.random() < 0.68;
-const cost = 4;
-if (!success) {
-setCountries(countries.map((c, i) => i !== activeIdx ? c : {
-...c,
-budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
-stability: Math.max(0, (c.stability ?? 60) - 5),
-spy_logs: [{ id: Date.now(), text_fr: '🚨 ÉCHEC ! Vos agents ont été démasqués dans ' + targetName + ' (-4 Mds $, Stabilité -5).', text_en: '🚨 FAILED! Your agents were exposed in ' + targetName + ' (-4 B $, Stability -5).' }, ...(c.spy_logs || [])]
-}));
-return;
-}
-setCountries(countries.map((c, i) => {
-if (i === activeIdx) {
-const logTextFr = spyMission === 'tech'
-? ('🕵️ Vol de brevets réussi chez ' + targetName + ' : Croissance +0,35% !')
-: (spyMission === 'sabotage'
-? ('💥 Sabotage industriel réussi chez ' + targetName + ' : leur croissance chute de -0,45% !')
-: ('📢 Campagne de déstabilisation réussie chez ' + targetName + ' : leur stabilité chute de -8% !'));
-const logTextEn = spyMission === 'tech'
-? ('🕵️ Tech theft succeeded in ' + targetName + ': Growth +0.35%!')
-: (spyMission === 'sabotage'
-? ('💥 Industrial sabotage succeeded in ' + targetName + ': their growth drops -0.45%!')
-: ('📢 Destabilization campaign succeeded in ' + targetName + ': their stability drops -8%!'));
-return {
-...c,
-budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
-gdp_growth: spyMission === 'tech' ? Number((c.gdp_growth + 0.35).toFixed(2)) : c.gdp_growth,
-spy_logs: [{ id: Date.now(), text_fr: logTextFr, text_en: logTextEn }, ...(c.spy_logs || [])]
-};
-}
-if (c.name === targetName) {
-return {
-...c,
-gdp_growth: spyMission === 'sabotage' ? Number((c.gdp_growth - 0.45).toFixed(2)) : c.gdp_growth,
-stability: spyMission === 'destab' ? Math.max(0, (c.stability ?? 60) - 8) : (c.stability ?? 60)
-};
-}
-return c;
-}));
+  const targetName = spyTarget || countries.find((c) => c.name !== current.name)?.name;
+  const targetCountry = countries.find((c) => c.name === targetName);
+  if (!targetName || !targetCountry) return;
+
+  const extRef = REFORMS_200.find((r) => (r.title_fr || '').toLowerCase().includes('services secrets extérieurs'));
+  const intRef = REFORMS_200.find((r) => (r.title_fr || '').toLowerCase().includes('services secrets intérieurs'));
+  const myExtBudget = extRef ? (current.reform_levels?.[extRef.id] ?? extRef.defaultValue) : 4;
+  const enemyIntBudget = intRef ? (targetCountry.reform_levels?.[intRef.id] ?? intRef.defaultValue) : 4;
+
+  const successChance = Math.min(0.92, Math.max(0.10, 0.50 + (myExtBudget - enemyIntBudget) * 0.015));
+  const success = Math.random() < successChance;
+  const cost = 4;
+
+  if (!success) {
+    if (setMessages) {
+      setMessages([
+        {
+          id: Date.now(),
+          from: '🕵️ Contre-Espionnage (' + targetName + ')',
+          to: targetName,
+          date: gameCal?.shortLabel || 'Alerte',
+          text: isEn
+            ? ('🚨 SECURITY ALERT: Foreign agents from ' + current.name + ' were caught trying to infiltrate our country (' + spyMission + ')!')
+            : ('🚨 ALERTE SÉCURITÉ : Des agents secrets de ' + current.name + ' ont été interceptés en train d’espionner votre pays (' + spyMission + ') !')
+        },
+        ...(messages || [])
+      ]);
+    }
+    setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+      ...c,
+      budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
+      stability: Math.max(0, (c.stability ?? 60) - 5),
+      spy_logs: [{
+        id: Date.now(),
+        text_fr: '🚨 ÉCHEC (' + Math.round(successChance * 100) + '% de chances) ! Vos agents ont été démasqués dans ' + targetName + ' et un message d’alerte leur a été envoyé (-4 Mds $, Stabilité -5).',
+        text_en: '🚨 FAILED (' + Math.round(successChance * 100) + '% chance)! Your agents were exposed in ' + targetName + ' and an alert was sent to them (-4 B $, Stability -5).'
+      }, ...(c.spy_logs || [])]
+    }));
+    return;
+  }
+
+  setCountries(countries.map((c, i) => {
+    if (i === activeIdx) {
+      const logTextFr = spyMission === 'tech'
+        ? ('🕵️ Vol de brevets réussi chez ' + targetName + ' (' + Math.round(successChance * 100) + '% chances) : Croissance +0,35% !')
+        : (spyMission === 'sabotage'
+          ? ('💥 Sabotage industriel réussi chez ' + targetName + ' : leur croissance chute de -0,45% !')
+          : ('📢 Campagne de déstabilisation réussie chez ' + targetName + ' : leur stabilité chute de -8% !'));
+      const logTextEn = spyMission === 'tech'
+        ? ('🕵️ Tech theft succeeded in ' + targetName + ' (' + Math.round(successChance * 100) + '% chance): Growth +0.35%!')
+        : (spyMission === 'sabotage'
+          ? ('💥 Industrial sabotage succeeded in ' + targetName + ': their growth drops -0.45%!')
+          : ('📢 Destabilization campaign succeeded in ' + targetName + ': their stability drops -8%!'));
+      return {
+        ...c,
+        budget_spending: Number(((c.budget_spending || 168) + cost).toFixed(1)),
+        gdp_growth: spyMission === 'tech' ? Number((c.gdp_growth + 0.35).toFixed(2)) : c.gdp_growth,
+        spy_logs: [{ id: Date.now(), text_fr: logTextFr, text_en: logTextEn }, ...(c.spy_logs || [])]
+      };
+    }
+    if (c.name === targetName) {
+      return {
+        ...c,
+        gdp_growth: spyMission === 'sabotage' ? Number((c.gdp_growth - 0.45).toFixed(2)) : c.gdp_growth,
+        stability: spyMission === 'destab' ? Math.max(0, (c.stability ?? 60) - 8) : (c.stability ?? 60)
+      };
+    }
+    return c;
+  }));
 };
 return h('div', null,
+          (() => {
+    const firstProv = (current.provinces || [])[0] || '';
+    const contKey = Object.keys(CONTINENT_DATA).find((k) => firstProv.startsWith(k)) || 'Europa';
+    const cData = CONTINENT_DATA[contKey];
+    const enactedCont = current.continent_reforms || [];
+    const exploitCont = (item) => {
+      if (enactedCont.includes(item.id)) return;
+      setCountries(countries.map((c, i) => i !== activeIdx ? c : {
+        ...c,
+        continent_reforms: [...enactedCont, item.id],
+        budget_spending: Number(((c.budget_spending || 168) + item.cost).toFixed(1)),
+        budget_revenue: Number(((c.budget_revenue || 160) + item.rev).toFixed(1)),
+        gdp_growth: Number((c.gdp_growth + item.growth).toFixed(2)),
+        inflation: Math.max(-4, Number((c.inflation + (item.inf || 0)).toFixed(2))),
+        stability: Math.min(100, Math.round((c.stability ?? 60) + (item.stab || 0)))
+      }));
+    };
+    return h('div', { style: { ...box, borderColor: '#22c55e' } },
+      h('h3', { style: { marginTop: 0, color: '#4ade80' } },
+        (isEn ? '🌿 Continental Reforms & Natural Resources — ' : '🌿 Réformes Continentales & Ressources Naturelles — ') + (isEn ? cData.label_en : cData.label_fr)
+      ),
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '8px' } },
+        [...cData.reforms, ...cData.resources].map((item) => {
+          const done = enactedCont.includes(item.id);
+          const label = isEn ? (item.title_en || item.name_en) : (item.title_fr || item.name_fr);
+          return h('div', { key: item.id, style: { background: '#020617', padding: '10px', borderRadius: '6px', border: '1px solid ' + (done ? '#22c55e' : '#334155') } },
+            h('strong', { style: { color: '#86efac', display: 'block', fontSize: '13px' } }, label),
+            h('div', { style: { fontSize: '11px', color: '#94a3b8', margin: '4px 0 6px' } },
+              'Coût : ' + item.cost + ' Mds $ • +' + item.rev + ' Mds $ recettes, +' + item.growth + '% PIB'
+            ),
+            done
+              ? h('span', { style: { color: '#4ade80', fontSize: '12px', fontWeight: 'bold' } }, isEn ? '✅ Active' : '✅ Exploité / Actif')
+              : h('button', { onClick: () => exploitCont(item), style: btn('#16a34a') }, isEn ? 'Activate / Exploit' : 'Activer / Exploiter')
+          );
+        })
+      )
+    );
+  })(),
          h('div', { style: { ...box, borderColor: '#38bdf8', background: '#0c4a6e' } },
       h('h3', { style: { marginTop: 0, color: '#7dd3fc' } }, isEn ? '🗺️ Peaceful Territorial Expansion (1-Week Progressive Annexation)' : '🗺️ Expansion Pacifique des Provinces (Annexion progressive sur 1 semaine)'),
       current.peaceful_annexation && h('div', { style: { background: '#020617', padding: '8px', borderRadius: '6px', marginBottom: '8px', fontSize: '12px', color: '#4ade80' } },
