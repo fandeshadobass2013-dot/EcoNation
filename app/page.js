@@ -185,7 +185,7 @@ function LineChart({ title, unit, data, worldData, dataKey, color, isEn, zeroLin
 export default function EcoNationApp() {
   const [lang, setLang] = useState('fr');
   const isEn = lang === 'en';
-  const [tab, setTab] = useState('accueil');
+ const [tab, setTab] = useState('regles');
   const [subTab, setSubTab] = useState('reformes');
   const [isAdmin, setIsAdmin] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
@@ -1390,6 +1390,7 @@ const scaledActiveReform = scaleReformForCountry(activeReformObj, current?.refor
     ),
 
     h('div', { style: { marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '4px' } },
+      h('button', { onClick: () => setTab('regles'), style: btn(tab === 'regles' ? '#0ea5e9' : '#334155') }, isEn ? '📖 Rules' : '📖 Règles'),
       h('button', { onClick: () => setTab('accueil'), style: btn(tab === 'accueil' ? '#2563eb' : '#334155') }, (isEn ? 'Country Request (' : 'Demande de Pays (') + selectedProvs.length + ')'),
       h('button', { onClick: () => setTab('carte'), style: btn(tab === 'carte' ? '#0d9488' : '#334155') }, (isEn ? 'World Map (' : 'Carte du Monde (') + allProvinces.length + ')'),
 countries.map((c, idx) => {
@@ -1408,6 +1409,42 @@ countries.map((c, idx) => {
     ),
 
     h('div', { style: { background: '#1e293b', padding: '20px', borderRadius: '8px' } },
+      tab === 'regles' && h('div', null,
+        h('h2', { style: { color: '#38bdf8', marginTop: 0 } }, isEn ? '📖 How to Play EcoNation — Official Guide' : '📖 Comment jouer à EcoNation — Règles du Jeu'),
+        h('div', { style: box },
+          h('h3', { style: { color: '#4ade80', marginTop: 0 } }, isEn ? '1. Create Your Nation' : '1. Créer sa Nation'),
+          h('p', { style: { margin: 0, fontSize: '14px', color: '#cbd5e1' } },
+            isEn
+              ? 'Go to the "World Map" tab, click on free provinces to claim your territory, then fill out the "Country Request" form. Once approved by an Admin, your country appears on the map!'
+              : 'Allez dans l’onglet « Carte du Monde », cliquez sur des provinces libres pour choisir votre territoire, puis remplissez le formulaire « Demande de Pays ». Dès qu’un Admin valide votre demande, votre pays apparaît sur la carte !'
+          )
+        ),
+        h('div', { style: box },
+          h('h3', { style: { color: '#fbbf24', marginTop: 0 } }, isEn ? '2. Economy, Reforms & Stock Exchange' : '2. Économie, Réformes & Bourse'),
+          h('p', { style: { margin: 0, fontSize: '14px', color: '#cbd5e1' } },
+            isEn
+              ? 'Adjust your 200 laws and tax sliders. Every reform impacts your budget deficit, GDP growth, inflation, unemployment, stability, and your capital’s Stock Exchange. Watch out for global Central Bank rates and financial bubbles!'
+              : 'Réglez les curseurs parmi 200 lois et impôts. Chaque réforme modifie votre déficit budgétaire, la croissance du PIB, l’inflation, le chômage, la stabilité et la Bourse de votre capitale. Surveillez le taux directeur mondial et les bulles financières !'
+          )
+        ),
+        h('div', { style: box },
+          h('h3', { style: { color: '#d8b4fe', marginTop: 0 } }, isEn ? '3. Elections, Parliament & Stability' : '3. Élections, Assemblée & Stabilité'),
+          h('p', { style: { margin: 0, fontSize: '14px', color: '#cbd5e1' } },
+            isEn
+              ? 'If your Stability drops below 15%, a popular revolt erupts and damages your economy. During General Elections (every real week), if you score below 50%, you lose your majority and Parliament blocks laws opposed to its leaning.'
+              : 'Si votre Stabilité passe sous 15%, une révolte populaire éclate et pénalise votre économie. Lors des Élections Générales (toutes les semaines réelles), si vous faites moins de 50%, vous perdez la majorité et l’Assemblée bloque vos lois.'
+          )
+        ),
+        h('div', { style: box },
+          h('h3', { style: { color: '#f87171', marginTop: 0 } }, isEn ? '4. War, Diplomacy, Space & Innovations' : '4. Guerre, Diplomatie, Espace & Innovations'),
+          h('p', { style: { margin: 0, fontSize: '14px', color: '#cbd5e1' } },
+            isEn
+              ? 'Sign Free Trade Agreements or impose embargoes, deploy spies (backed by your Domestic & Foreign Intelligence budgets), conquer Maritime EEZs, build Space Tiers up to Mars, or invade rivals via War HQ.'
+              : 'Signez des accords de libre-échange ou des embargos, envoyez des espions (protégés par vos budgets de services secrets intérieurs et extérieurs), conquérez des zones maritimes ZEE, avancez dans le programme spatial jusqu’à Mars ou envahissez un rival via le QG de Guerre.'
+          )
+        ),
+        h('button', { onClick: () => setTab('carte'), style: btn('#16a34a') }, isEn ? '🌍 Start: Open World Map ➔' : '🌍 Commencer : Ouvrir la Carte du Monde ➔')
+      ),
       tab === 'accueil' && h('form', { onSubmit: sendCountryReq },
         h('h2', null, isEn ? 'Country Creation Request' : 'Demande de création de Pays'),
                              adminDecisions.length > 0 && h('div', { style: { ...box, borderColor: '#fbbf24', background: '#1e1b18' } },
