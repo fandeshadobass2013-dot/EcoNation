@@ -315,9 +315,14 @@ useEffect(() => {
     return () => { active = false; clearInterval(poll); };
   }, []);
 
+   const isFirstSaveRef = React.useRef(true);
   useEffect(() => {
     if (!cloudReady) return;
-    const payload = { gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions };
+    if (isFirstSaveRef.current) {
+      isFirstSaveRef.current = false;
+      return;
+    }
+    const payload = { updatedAt: Date.now(), gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions };
     localStorage.setItem('econation_v14', JSON.stringify(payload));
     fetch('/api/world', {
       method: 'POST',
@@ -325,6 +330,8 @@ useEffect(() => {
       body: JSON.stringify({ state: payload })
     }).catch(() => {});
   }, [cloudReady, gameStartMs, world, countries, deletedCountries, pending, reforms, messages, missions, weeklyNews, adminDecisions]);
+
+
 const myCountries = useMemo(() => {
   if (!playerId) return [];
   return countries.filter((c) => !c.owner_id || c.owner_id === playerId);
