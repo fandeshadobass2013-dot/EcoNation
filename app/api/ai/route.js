@@ -63,20 +63,22 @@ if (action === 'generate_country') {
       const deficit = Number((c.budget_spending - c.budget_revenue).toFixed(1));
       const deficitPct = Number(((deficit / (c.gdp_billions || 450)) * 100).toFixed(1));
       const direction = payload.newVal > payload.oldVal ? 'AUGMENTATION / HAUSSE' : 'DIMINUTION / BAISSE';
+const recentReforms = (payload.recent_reforms || []).slice(-8).map((r) => r.title_fr).join(' | ');
       const prompt = 'Moteur macroéconomique réaliste d EcoNation. Le pays "' + c.name + '" (' + c.regime + ') vient de voter une ' + direction + ' de la loi "' + payload.reform + '" : passage de ' + payload.oldLabel + ' à ' + payload.sliderLabel + ' (variation budgétaire nette : ' + payload.budgetDelta + ' Mds $). ' +
+        'HISTORIQUE RÉCENT DES LOIS DU PAYS (TRÈS IMPORTANT — NE TE FIE PAS QU À LA DERNIÈRE LOI) : ' + (recentReforms || 'Aucune') + '. ' +
         'Contexte mondial : Taux directeur = ' + payload.world.central_bank_rate + '%, Catastrophe = ' + payload.world.disaster_label_fr + '. ' +
         'Stats actuelles : PIB ' + c.gdp_billions + ' Mds, Déficit ' + deficit + ' Mds (' + deficitPct + '% du PIB), Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Dette ' + c.debt_gdp + '%, Stabilité ' + c.stability + '/100. ' +
-        'RÈGLES ÉCONOMIQUES STRICTES : ' +
+        'RÈGLES ÉCONOMIQUES & SOCIALES STRICTES : ' +
+        '- ANALYSE GLOBALE : Si le gouvernement a récemment fait une réforme très impopulaire (ex: retraite passée à 70 ans) puis recule légèrement (ex: 68 ans), la colère sociale RESTE FORTE ! Les syndicats et citoyens continuent de manifester car la retraite reste bien plus élevée qu avant (64 ans). ' +
         '- RENDEMENTS DÉCROISSANTS : Une variation massive est atténuée d environ 35% et génère des effets secondaires négatifs (surchauffe, chômage ou dette). ' +
-        '- HAUSSE BRUTALE DU SMIC / SALAIRE MINIMUM : fait exploser le coût du travail -> unemployment_delta FORTEMENT POSITIF (+0.8 à +2.5% si hausse > 3$/h), inflation_delta POSITIF (+0.5 à +1.5%), gdp_delta NÉGATIF (-0.3 à -1.0% si excès). ' +
+        '- HAUSSE BRUTALE DU SMIC : fait exploser le coût du travail -> unemployment_delta FORTEMENT POSITIF (+0.8 à +2.5% si hausse > 3$/h), inflation_delta POSITIF (+0.5 à +1.5%), gdp_delta NÉGATIF (-0.3 à -1.0% si excès). ' +
         '- Baisse d impôts / cotisations : gdp_delta POSITIF (+0.15 à +0.45), unemployment_delta NÉGATIF (-0.1 à -0.3), stability_delta POSITIF (+2 à +5). ' +
         '- Hausse d impôts / cotisations : gdp_delta NÉGATIF (-0.15 à -0.45), unemployment_delta POSITIF (+0.1 à +0.3), stability_delta NÉGATIF (-3 à -8). ' +
         '- Baisse des aides / coupes sociales : gdp_delta NÉGATIF (-0.1 à -0.35), stability_delta NÉGATIF (-4 à -9). ' +
         'Réponds UNIQUEMENT en JSON valide : ' +
-        '{"gdp_delta": 0.2, "inflation_delta": 0.1, "unemployment_delta": -0.1, "debt_delta": 0.4, "bond_rate_delta": 0.0, "stability_delta": 3, "citizen_reaction_fr": "Réaction réaliste des citoyens et entreprises (2 phrases)", "citizen_reaction_en": "Realistic reaction from citizens and businesses (2 sentences)"}';
+        '{"gdp_delta": 0.2, "inflation_delta": 0.1, "unemployment_delta": -0.1, "debt_delta": 0.4, "bond_rate_delta": 0.0, "stability_delta": -4, "citizen_reaction_fr": "Réaction réaliste des citoyens et syndicats tenant compte de l ensemble des lois récentes (2 phrases)", "citizen_reaction_en": "Realistic reaction from citizens and unions accounting for all recent laws (2 sentences)"}';
       return NextResponse.json(await askGemini(ai, prompt));
     }
-
     if (action === 'run_election') {
       const c = payload.country;
       const stab = c.stability ?? 60;
@@ -128,20 +130,17 @@ if (action === 'generate_country') {
 const pastNews = Array.isArray(payload.past_headlines) && payload.past_headlines.length > 0
 ? payload.past_headlines.slice(0, 3).join(' | ')
 : 'Première édition.';
-const reformsSummary = (payload.reforms || []).slice(-6).map((r) => r.title_fr);
+const reformsSummary = (payload.reforms || []).slice(-10).map((r) => r.title_fr);
 const delList = (payload.deleted_countries || []).slice(-3).map((d) => d.name + ': ' + d.excerpt_fr);
       const w = payload.world || {};
-      const marketAlert = w.bubble_active ? 'BULLE SPÉCULATIVE MONDIALE EN COURS (les bourses explosent).' : (w.crisis_active ? 'KRACH FINANCIER MONDIAL EN COURS (éclatement de la bulle, récession et panique boursière).' : 'Marchés stables.');
+      const marketAlert = w.bubble_active ? 'BULLE SPÉCULATIVE MONDIALE EN COURS.' : (w.crisis_active ? 'KRACH FINANCIER MONDIAL EN COURS.' : 'Marchés stables.');
+      const debtAlert = (c.debt_gdp || 55) > 160 ? 'ALERTE CRISE DE LA DETTE SOUVERAINE (>160% DU PIB) ET DÉFICIT ABYSSAL ! ' : '';
       const prompt = 'Rédaction IA EcoNation (' + payload.game_month + '). Journal officiel de "' + c.name + '" (Capitale : ' + (c.capital || 'Capitale') + '). ' +
-        'Stats : Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Solde ' + (-deficit) + ' Mds $, Stabilité ' + c.stability + '%, Bourse ' + (c.stock_index || 1000) + ' pts. ' +
-        'Événement financier mondial à traiter en UNE : ' + marketAlert + ' ' +
-        'Réformes récentes : ' + JSON.stringify(reformsSummary) + '. Nations disparues : ' + JSON.stringify(delList) + '. Titres précédents : ' + pastNews + '. ' +
+        'Stats : Croissance ' + c.gdp_growth + '%, Inflation ' + c.inflation + '%, Chômage ' + c.unemployment + '%, Solde ' + (-deficit) + ' Mds $, Dette/PIB ' + c.debt_gdp + '%, Stabilité ' + c.stability + '%, Bourse ' + (c.stock_index || 1000) + ' pts. ' +
+        'RÈGLE JOURNALISTIQUE IMPÉRATIVE : Analyse TOUTES les réformes récentes (ex: si la retraite est à 68 ou 70 ans, parle des grèves et manifestations massives dans le pays ! Si le déficit dépasse 100 Mds ou la dette > 160%, dénonce la faillite budgétaire et la panique des créanciers !). ' +
+        'Alertes : ' + debtAlert + marketAlert + ' ' +
+        'Toutes les réformes récentes : ' + JSON.stringify(reformsSummary) + '. Nations disparues : ' + JSON.stringify(delList) + '. Titres précédents : ' + pastNews + '. ' +
 'Réponds UNIQUEMENT en JSON valide : ' +
-'{"headline_fr": "Gros titre du jour", "headline_en": "Daily headline", "domestic_page_fr": "Article national (5 phrases)", "domestic_page_en": "Domestic article (5 sentences)", "world_page_fr": "Actualité mondiale et bourses (4 phrases)", "world_page_en": "World news and markets (4 sentences)"}';
+'{"headline_fr": "Gros titre réaliste du jour", "headline_en": "Realistic daily headline", "domestic_page_fr": "Article national lucide sur les manifestations, impôts, retraites et dette (5 phrases)", "domestic_page_en": "Lucid domestic article on protests, taxes, pensions and debt (5 sentences)", "world_page_fr": "Actualité mondiale et marchés obligataires (4 phrases)", "world_page_en": "World news and bond markets (4 sentences)"}';
 return NextResponse.json(await askGemini(ai, prompt));
-}
-return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
-} catch (err) {
-return NextResponse.json({ error: err.message }, { status: 500 });
-}
 }
